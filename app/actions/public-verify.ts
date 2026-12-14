@@ -55,7 +55,7 @@ export async function acknowledgeByTokenAction(
     transaction_id: txn.id,
     transaction_snapshot_hash: snapshotHash,
     method: "QR_ACK",
-    acknowledged_by_label: `${farmer?.full_name ?? "Farmer"} (QR Verification · Simulated)`,
+    acknowledged_by_label: `${farmer?.full_name ?? "Farmer"} (QR Verification)`,
     is_simulated: true,
   })
 
@@ -86,8 +86,7 @@ export async function acknowledgeByTokenAction(
   revalidatePath(`/verify/${token}`)
   revalidatePath(`/transactions/${txn.id}`)
   return {
-    successMessage:
-      "Acknowledgement recorded (Simulated Prototype Verification).",
+    successMessage: "Acknowledgement recorded.",
   }
 }
 

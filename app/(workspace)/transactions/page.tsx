@@ -87,11 +87,10 @@ export default async function TransactionsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            All Accessible Transactions ({txns?.length ?? 0})
+            {t.transactions.allAccessibleTitle} ({txns?.length ?? 0})
           </CardTitle>
           <CardDescription>
-            Every transaction pins its exact policy version and maintains an
-            append-only audit chain.
+            {t.transactions.allAccessibleSubtitle}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -101,10 +100,9 @@ export default async function TransactionsPage() {
                 <EmptyMedia variant="icon">
                   <FileSpreadsheetIcon />
                 </EmptyMedia>
-                <EmptyTitle>No transactions yet</EmptyTitle>
+                <EmptyTitle>{t.transactions.emptyTitle}</EmptyTitle>
                 <EmptyDescription>
-                  Initiate a new procurement transaction to record weights,
-                  quality, and calculations.
+                  {t.transactions.emptyBody}
                 </EmptyDescription>
               </EmptyHeader>
               {canCreate ? (
@@ -127,12 +125,16 @@ export default async function TransactionsPage() {
                   <TableHead>{t.farmers.fullName}</TableHead>
                   <TableHead>{t.transactions.selectCrop}</TableHead>
                   <TableHead>{t.nav.centres}</TableHead>
-                  <TableHead className="text-right">Net Weight</TableHead>
+                  <TableHead className="text-right">
+                    {t.transactions.netWeightKg}
+                  </TableHead>
                   <TableHead className="text-right">
                     {t.transactions.netPayable}
                   </TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t.common.statusCol}</TableHead>
+                  <TableHead className="text-right">
+                    {t.common.actionsCol}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -162,16 +164,9 @@ export default async function TransactionsPage() {
                   return (
                     <TableRow key={row.id}>
                       <TableCell>
-                        <div className="flex flex-col gap-0.5">
-                          <span className="font-mono text-xs">
-                            {row.transaction_code}
-                          </span>
-                          {row.is_demo_scenario && row.demo_scenario_label ? (
-                            <span className="text-[11px] text-muted-foreground">
-                              {row.demo_scenario_label}
-                            </span>
-                          ) : null}
-                        </div>
+                        <span className="font-mono text-xs">
+                          {row.transaction_code}
+                        </span>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Noto_Sans_Kannada } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { getLocale } from "@/lib/i18n/server"
 import { cn } from "@/lib/utils"
 
@@ -47,7 +48,9 @@ export default async function RootLayout({
       )}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -30,18 +30,23 @@ import {
 } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 
-const RECONCILE_STATUSES = [
-  { value: "completed", label: "Completed (Confirmed Received)" },
-  { value: "failed", label: "Failed" },
-  { value: "reversed", label: "Reversed" },
-]
-
 export function ReconcilePaymentDialog({
   paymentId,
   paymentCode,
+  labels,
 }: {
   paymentId: string
   paymentCode: string
+  labels: {
+    reconcileButton: string
+    reconcileTitle: string
+    reconcileDesc: string
+    outcomeLabel: string
+    notesLabel: string
+    saveButton: string
+    savingLabel: string
+    outcomes: Array<{ value: string; label: string }>
+  }
 }) {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<string>("completed")
@@ -60,15 +65,14 @@ export function ReconcilePaymentDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="xs" />}>
         <CheckCircle2Icon data-icon="inline-start" />
-        Reconcile
+        {labels.reconcileButton}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reconcile Payment · {paymentCode}</DialogTitle>
-          <DialogDescription>
-            Confirm only when funds settlement is verified. Simulated action for
-            prototype demonstration.
-          </DialogDescription>
+          <DialogTitle>
+            {labels.reconcileTitle} · {paymentCode}
+          </DialogTitle>
+          <DialogDescription>{labels.reconcileDesc}</DialogDescription>
         </DialogHeader>
 
         <form action={action} className="flex flex-col gap-4">
@@ -83,9 +87,9 @@ export function ReconcilePaymentDialog({
 
           <FieldGroup>
             <Field>
-              <FieldLabel>Settlement Outcome</FieldLabel>
+              <FieldLabel>{labels.outcomeLabel}</FieldLabel>
               <Select
-                items={RECONCILE_STATUSES}
+                items={labels.outcomes}
                 value={status}
                 onValueChange={(v) => v && setStatus(v)}
               >
@@ -94,7 +98,7 @@ export function ReconcilePaymentDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {RECONCILE_STATUSES.map((s) => (
+                    {labels.outcomes.map((s) => (
                       <SelectItem key={s.value} value={s.value}>
                         {s.label}
                       </SelectItem>
@@ -106,12 +110,12 @@ export function ReconcilePaymentDialog({
 
             <Field>
               <FieldLabel htmlFor={`rec-${paymentId}`}>
-                Reconciliation / UTR Confirmation Note
+                {labels.notesLabel}
               </FieldLabel>
               <Input
                 id={`rec-${paymentId}`}
                 name="reconciliationNotes"
-                defaultValue="Simulated UTR settlement confirmed"
+                placeholder={labels.notesLabel}
                 required
               />
             </Field>
@@ -122,10 +126,10 @@ export function ReconcilePaymentDialog({
               {isPending ? (
                 <>
                   <Spinner data-icon="inline-start" />
-                  Updating...
+                  {labels.savingLabel}
                 </>
               ) : (
-                "Update Status"
+                labels.saveButton
               )}
             </Button>
           </DialogFooter>

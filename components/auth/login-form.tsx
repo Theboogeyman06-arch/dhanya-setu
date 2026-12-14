@@ -54,7 +54,7 @@ export function LoginForm({
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="operator@foodtrace.demo"
+            placeholder="name@organization.in"
             aria-invalid={Boolean(state?.fieldErrors?.email) || undefined}
             required
           />

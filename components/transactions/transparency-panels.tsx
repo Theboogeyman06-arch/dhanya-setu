@@ -53,22 +53,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { formatINR } from "@/lib/engine/money"
 import type { SettlementSummary } from "@/lib/engine/policy-calculator"
 
-const DISPUTE_COMPONENTS = [
-  { value: "moisture", label: "Moisture Reading" },
-  { value: "weight", label: "Weight Measurement" },
-  { value: "quality", label: "Quality Assessment" },
-  { value: "deduction", label: "Deduction Rule" },
-  { value: "rate", label: "Procurement Rate" },
-  { value: "payment", label: "Payment Not Received" },
-]
-
-const PAYMENT_METHODS = [
-  { value: "bank_transfer", label: "Bank Transfer (NEFT/IMPS)" },
-  { value: "upi", label: "UPI" },
-  { value: "govt_fto", label: "Government FTO Workflow" },
-  { value: "cash", label: "Cash at Centre" },
-]
-
 export function TransparencyPanels({
   transactionId,
   settlement,
@@ -107,6 +91,8 @@ export function TransparencyPanels({
   }>
   statusLabels: Record<string, string>
   labels: {
+    settlementCardTitle: string
+    settlementCardDesc: string
     totalCalculated: string
     disputedAmount: string
     undisputedAmount: string
@@ -114,16 +100,52 @@ export function TransparencyPanels({
     completedPaid: string
     initiatedPending: string
     remainingPayable: string
+    disputesListTitle: string
+    disputesListDesc: string
+    proofSavedCount: string
     raiseDisputeTitle: string
     disputeComponent: string
     disputedRupees: string
     disputeReason: string
     evidencePhoto: string
     submitDispute: string
+    submittingLabel: string
+    paymentWarningTitle: string
     paymentWarning: string
     recordPayment: string
+    amountInr: string
+    paymentMethod: string
+    paymentRef: string
     formalAdjustmentTitle: string
     formalAdjustmentNotice: string
+    correctedMoistureLabel: string
+    adjustmentReasonLabel: string
+    applyAdjustmentButton: string
+    adjustmentSaved: string
+    savingLabel: string
+    componentOptions: Array<{ value: string; label: string }>
+    paymentMethodOptions: Array<{ value: string; label: string }>
+    reviewDialogLabels: {
+      reviewButton: string
+      reviewTitle: string
+      reviewDesc: string
+      decisionLabel: string
+      adjustmentAmountLabel: string
+      notesLabel: string
+      saveDecision: string
+      savingLabel: string
+      decisions: Array<{ value: string; label: string }>
+    }
+    reconcileDialogLabels: {
+      reconcileButton: string
+      reconcileTitle: string
+      reconcileDesc: string
+      outcomeLabel: string
+      notesLabel: string
+      saveButton: string
+      savingLabel: string
+      outcomes: Array<{ value: string; label: string }>
+    }
   }
 }) {
   const [component, setComponent] = useState<string>("moisture")
@@ -149,17 +171,11 @@ export function TransparencyPanels({
       {/* Partial Dispute & Settlement Breakdown */}
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <WalletIcon className="size-4 text-primary" />
-              Settlement, Partial Disputes &amp; Payment Accountability
-            </CardTitle>
-            <Badge variant="outline">Simulated Prototype Payments</Badge>
-          </div>
-          <CardDescription>
-            Disputing one component never invalidates undisputed portions.
-            Initiated payments are strictly separated from completed receipts.
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <WalletIcon className="size-4 text-primary" />
+            {labels.settlementCardTitle}
+          </CardTitle>
+          <CardDescription>{labels.settlementCardDesc}</CardDescription>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-5">
@@ -217,7 +233,7 @@ export function TransparencyPanels({
           {settlement.initiatedPendingPaise > 0 ? (
             <Alert>
               <AlertTriangleIcon />
-              <AlertTitle>Pending Settlement Confirmation</AlertTitle>
+              <AlertTitle>{labels.paymentWarningTitle}</AlertTitle>
               <AlertDescription>{labels.paymentWarning}</AlertDescription>
             </Alert>
           ) : null}
@@ -239,12 +255,9 @@ export function TransparencyPanels({
                         status={p.status}
                         label={statusLabels[p.status] ?? p.status}
                       />
-                      {p.is_simulated ? (
-                        <Badge variant="secondary">Simulated</Badge>
-                      ) : null}
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      Ref: {p.reference_no ?? "—"} ·{" "}
+                      {labels.paymentRef}: {p.reference_no ?? "—"} ·{" "}
                       {p.reconciliation_notes ?? ""}
                     </span>
                   </div>
@@ -260,6 +273,7 @@ export function TransparencyPanels({
                       <ReconcilePaymentDialog
                         paymentId={p.id}
                         paymentCode={p.payment_code}
+                        labels={labels.reconcileDialogLabels}
                       />
                     ) : null}
                   </div>
@@ -293,7 +307,9 @@ export function TransparencyPanels({
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field>
-                    <FieldLabel htmlFor="payAmount">Amount (INR)</FieldLabel>
+                    <FieldLabel htmlFor="payAmount">
+                      {labels.amountInr}
+                    </FieldLabel>
                     <Input
                       id="payAmount"
                       name="amountRupees"
@@ -306,9 +322,9 @@ export function TransparencyPanels({
                   </Field>
 
                   <Field>
-                    <FieldLabel>Payment Method</FieldLabel>
+                    <FieldLabel>{labels.paymentMethod}</FieldLabel>
                     <Select
-                      items={PAYMENT_METHODS}
+                      items={labels.paymentMethodOptions}
                       value={method}
                       onValueChange={(v) => v && setMethod(v)}
                     >
@@ -317,7 +333,7 @@ export function TransparencyPanels({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
-                          {PAYMENT_METHODS.map((m) => (
+                          {labels.paymentMethodOptions.map((m) => (
                             <SelectItem key={m.value} value={m.value}>
                               {m.label}
                             </SelectItem>
@@ -329,12 +345,12 @@ export function TransparencyPanels({
 
                   <Field>
                     <FieldLabel htmlFor="payRef">
-                      Payment Reference (FTO / UTR)
+                      {labels.paymentRef}
                     </FieldLabel>
                     <Input
                       id="payRef"
                       name="referenceNo"
-                      placeholder="e.g. SIM-FTO-10492"
+                      placeholder="TXN-10492"
                       required
                     />
                   </Field>
@@ -345,7 +361,7 @@ export function TransparencyPanels({
                     {paymentPending ? (
                       <>
                         <Spinner data-icon="inline-start" />
-                        Initiating...
+                        {labels.savingLabel}
                       </>
                     ) : (
                       labels.recordPayment
@@ -364,12 +380,9 @@ export function TransparencyPanels({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <ShieldAlertIcon className="size-4 text-primary" />
-              Disputes &amp; Preserved Evidence ({disputes.length})
+              {labels.disputesListTitle} ({disputes.length})
             </CardTitle>
-            <CardDescription>
-              Raising a dispute never deletes original measurements or
-              calculations.
-            </CardDescription>
+            <CardDescription>{labels.disputesListDesc}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {disputes.map((d) => (
@@ -382,7 +395,11 @@ export function TransparencyPanels({
                     <span className="font-mono text-xs font-semibold">
                       {d.dispute_code}
                     </span>
-                    <Badge variant="outline">{d.component}</Badge>
+                    <Badge variant="outline">
+                      {labels.componentOptions.find(
+                        (c) => c.value === d.component
+                      )?.label ?? d.component}
+                    </Badge>
                     <StatusBadge
                       status={d.status}
                       label={statusLabels[d.status] ?? d.status}
@@ -396,13 +413,14 @@ export function TransparencyPanels({
                       <ReviewDisputeDialog
                         disputeId={d.id}
                         disputeCode={d.dispute_code}
+                        labels={labels.reviewDialogLabels}
                       />
                     ) : null}
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">{d.description}</p>
                 <span className="text-[11px] text-muted-foreground">
-                  {d.evidenceCount} evidence item(s) preserved
+                  {d.evidenceCount} {labels.proofSavedCount}
                 </span>
               </div>
             ))}
@@ -433,7 +451,7 @@ export function TransparencyPanels({
                     <Field>
                       <FieldLabel>{labels.disputeComponent}</FieldLabel>
                       <Select
-                        items={DISPUTE_COMPONENTS}
+                        items={labels.componentOptions}
                         value={component}
                         onValueChange={(v) => v && setComponent(v)}
                       >
@@ -442,7 +460,7 @@ export function TransparencyPanels({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectGroup>
-                            {DISPUTE_COMPONENTS.map((c) => (
+                            {labels.componentOptions.map((c) => (
                               <SelectItem key={c.value} value={c.value}>
                                 {c.label}
                               </SelectItem>
@@ -459,7 +477,7 @@ export function TransparencyPanels({
                       <Input
                         id="disputedRupees"
                         name="disputedAmountRupees"
-                        placeholder="e.g. 8000"
+                        placeholder="8000"
                         required
                       />
                     </Field>
@@ -472,7 +490,7 @@ export function TransparencyPanels({
                     <Input
                       id="disputeDesc"
                       name="description"
-                      placeholder="Explain the disputed measurement or deduction"
+                      placeholder={labels.disputeReason}
                       required
                     />
                   </Field>
@@ -500,7 +518,7 @@ export function TransparencyPanels({
                     {disputePending ? (
                       <>
                         <Spinner data-icon="inline-start" />
-                        Submitting...
+                        {labels.submittingLabel}
                       </>
                     ) : (
                       labels.submitDispute
@@ -536,40 +554,36 @@ export function TransparencyPanels({
                 ) : null}
                 {adjState?.success ? (
                   <Alert>
-                    <AlertDescription>
-                      Adjustment recorded. Farmer re-acknowledgement is now
-                      required.
-                    </AlertDescription>
+                    <AlertDescription>{labels.adjustmentSaved}</AlertDescription>
                   </Alert>
                 ) : null}
 
                 <FieldGroup>
                   <Field>
                     <FieldLabel htmlFor="adjMoisture">
-                      Corrected Moisture Reading (%)
+                      {labels.correctedMoistureLabel}
                     </FieldLabel>
                     <Input
                       id="adjMoisture"
                       name="moistureValue"
                       type="number"
                       step="0.1"
-                      placeholder="e.g. 14.0"
+                      placeholder="14.0"
                       required
                     />
                     <FieldDescription>
-                      Emits a new ADJUSTMENT quality row and recalculates under
-                      the pinned policy version.
+                      {labels.formalAdjustmentNotice}
                     </FieldDescription>
                   </Field>
 
                   <Field>
                     <FieldLabel htmlFor="adjReason">
-                      Manager Approval Reason
+                      {labels.adjustmentReasonLabel}
                     </FieldLabel>
                     <Input
                       id="adjReason"
                       name="reason"
-                      placeholder="e.g. Re-tested sealed moisture sample per dispute DSP-2026-2001"
+                      placeholder={labels.adjustmentReasonLabel}
                       required
                     />
                   </Field>
@@ -585,10 +599,10 @@ export function TransparencyPanels({
                     {adjPending ? (
                       <>
                         <Spinner data-icon="inline-start" />
-                        Recording Adjustment...
+                        {labels.savingLabel}
                       </>
                     ) : (
-                      "Apply Formal Adjustment"
+                      labels.applyAdjustmentButton
                     )}
                   </Button>
                 </div>

@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 
 import { createClient } from "@supabase/supabase-js"
 
 import { DEMO_ACCOUNTS } from "../lib/auth/roles"
+import { computeSlaDueAt } from "../lib/engine/grievance-sla"
 import {
   buildCanonicalEventEnvelope,
   computeEventHash,
@@ -536,6 +538,9 @@ async function main() {
   const maizePv = policyVersions.find((v) => v.policy_id === maizePolicy.id)!
 
   console.log("Seeding Farmers...")
+  const hashPhone = (phone: string) =>
+    createHash("sha256").update(phone.trim()).digest("hex")
+
   const { data: farmers, error: farmerErr } = await supabase
     .from("farmers")
     .upsert(
@@ -548,6 +553,7 @@ async function main() {
           taluk: "Malavalli",
           district: "Mandya",
           phone_last4: "4321",
+          phone_lookup_hash: hashPhone("9876544321"),
           identity_ref_type: "FRUITS",
           identity_ref_masked: "FRUITS-••••-8912",
           identity_verified_status: "assisted_checked",
@@ -559,6 +565,7 @@ async function main() {
           taluk: "Nanjangud",
           district: "Mysuru",
           phone_last4: "7845",
+          phone_lookup_hash: hashPhone("9876547845"),
           identity_ref_type: "MOBILE",
           identity_ref_masked: "MOB-••••-7845",
           identity_verified_status: "unverified_entry",
@@ -570,6 +577,7 @@ async function main() {
           taluk: "Maddur",
           district: "Mandya",
           phone_last4: "9103",
+          phone_lookup_hash: hashPhone("9876549103"),
           identity_ref_type: "COOP_REF",
           identity_ref_masked: "COOP-MDY-441",
           identity_verified_status: "assisted_checked",
@@ -989,6 +997,125 @@ async function main() {
 
   // Unused variable guard if needed later
   void ragiVariety
+
+  // Seed Grievances if table exists
+  const { error: grvCheckErr } = await supabase
+    .from("grievances")
+    .select("id")
+    .limit(1)
+  if (!grvCheckErr) {
+    console.log("Seeding Sample Grievances (Farmer & Staff)...")
+    const seedGrievances = [
+      {
+        grievanceCode: "GRV-2026-4001",
+        trackingToken: "track-grv-farmer-4001",
+        reporterType: "farmer",
+        reporterProfileId: farmerProfileId,
+        farmerId: basavaraju.id,
+        orgId: govOrg.id,
+        centreId: mandyaCentre.id,
+        category: "slot_queue_issue",
+        priority: "high",
+        subject: "Token wait time exceeded 5 hours at Mandya gate",
+        description:
+          "Arrived at 6:30 AM with Paddy lot; token counter opened late at 11:15 AM without schedule notice.",
+        status: "under_investigation",
+        escalationLevel: 1,
+        slaDueAt: computeSlaDueAt("slot_queue_issue", "high").toISOString(),
+        publicReply:
+          "Centre Manager acknowledged token counter delay and added an afternoon counter window.",
+      },
+      {
+        grievanceCode: "GRV-2026-4002",
+        trackingToken: "track-grv-buyer-4002",
+        reporterType: "buyer_admin",
+        reporterProfileId: buyerAdminId,
+        farmerId: null,
+        orgId: pvtOrg.id,
+        centreId: mysuruCentre.id,
+        category: "equipment_calibration",
+        priority: "normal",
+        subject: "Platform Scale A annual recalibration certificate pending",
+        description:
+          "Submitted updated Legal Metrology calibration invoice for Mill Platform Scale A; awaiting verification update.",
+        status: "submitted",
+        escalationLevel: 2,
+        slaDueAt: computeSlaDueAt(
+          "equipment_calibration",
+          "normal"
+        ).toISOString(),
+        publicReply: null,
+      },
+    ]
+
+    for (const g of seedGrievances) {
+      const { data: existingGrv } = await supabase
+        .from("grievances")
+        .select("id")
+        .eq("grievance_code", g.grievanceCode)
+        .maybeSingle()
+
+      if (existingGrv) continue
+
+      const { data: createdGrv, error: gErr } = await supabase
+        .from("grievances")
+        .insert({
+          grievance_code: g.grievanceCode,
+          tracking_token: g.trackingToken,
+          reporter_type: g.reporterType,
+          reporter_profile_id: g.reporterProfileId,
+          farmer_id: g.farmerId,
+          organization_id: g.orgId,
+          centre_id: g.centreId,
+          category: g.category,
+          priority: g.priority,
+          subject: g.subject,
+          description: g.description,
+          status: g.status,
+          escalation_level: g.escalationLevel,
+          sla_due_at: g.slaDueAt,
+        })
+        .select("id")
+        .single()
+      if (gErr || !createdGrv) throw gErr
+
+      if (g.publicReply) {
+        await supabase.from("grievance_messages").insert({
+          grievance_id: createdGrv.id,
+          author_profile_id: managerId,
+          author_role: "centre_manager",
+          message_text: g.publicReply,
+          is_internal: false,
+        })
+      }
+
+      const createdAt = new Date().toISOString()
+      const canonical = buildCanonicalEventEnvelope({
+        transactionId: createdGrv.id,
+        sequenceNo: 1,
+        eventType: "GRIEVANCE_SUBMITTED",
+        actorId: g.reporterProfileId,
+        actorRole: g.reporterType,
+        createdAt,
+        payload: {
+          grievanceCode: g.grievanceCode,
+          category: g.category,
+          escalationLevel: g.escalationLevel,
+        },
+      })
+      await supabase.from("grievance_events").insert({
+        grievance_id: createdGrv.id,
+        sequence_no: 1,
+        event_type: "GRIEVANCE_SUBMITTED",
+        actor_id: g.reporterProfileId,
+        actor_role: g.reporterType,
+        payload_canonical_json: canonical,
+        prev_hash: GENESIS_HASH,
+        event_hash: computeEventHash(GENESIS_HASH, canonical),
+        created_at: createdAt,
+      })
+    }
+  }
 
   console.log("Seed completed successfully!")
 }

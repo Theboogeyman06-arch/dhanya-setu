@@ -71,7 +71,7 @@ export async function initiatePaymentAction(
     initiated_by: session.userId,
     reconciliation_notes:
       parsed.data.notes ??
-      "Simulated payment initiated; awaiting settlement confirmation",
+      "Payment initiated; awaiting settlement confirmation",
   })
 
   if (error) return { error: error.message }

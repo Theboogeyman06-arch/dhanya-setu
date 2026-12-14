@@ -18,16 +18,16 @@ import {
 } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 
-const STATUS_OPTIONS = [
-  { value: "draft", label: "Draft" },
-  { value: "submitted", label: "Submitted" },
-  { value: "under_review", label: "Under Review" },
-  { value: "needs_information", label: "Needs Info" },
-  { value: "verified", label: "Verified" },
-  { value: "rejected", label: "Rejected" },
-  { value: "suspended", label: "Suspended" },
-  { value: "expired", label: "Expired" },
-]
+const STATUS_KEYS = [
+  "draft",
+  "submitted",
+  "under_review",
+  "needs_information",
+  "verified",
+  "rejected",
+  "suspended",
+  "expired",
+] as const
 
 export function DimensionEditor({
   organizationId,
@@ -36,6 +36,7 @@ export function DimensionEditor({
   currentStatus,
   canEdit,
   statusLabels,
+  saveLabel,
 }: {
   organizationId: string
   dimension:
@@ -48,7 +49,12 @@ export function DimensionEditor({
   currentStatus: string
   canEdit: boolean
   statusLabels: Record<string, string>
+  saveLabel: string
 }) {
+  const statusItems = STATUS_KEYS.map((key) => ({
+    value: key,
+    label: statusLabels[key] ?? key,
+  }))
   const [selected, setSelected] = useState(currentStatus)
   const [state, action, isPending] = useActionState<
     AdminActionState | undefined,
@@ -74,7 +80,7 @@ export function DimensionEditor({
           <input type="hidden" name="status" value={selected} />
 
           <Select
-            items={STATUS_OPTIONS}
+            items={statusItems}
             value={selected}
             onValueChange={(v) => v && setSelected(v)}
           >
@@ -83,9 +89,9 @@ export function DimensionEditor({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {STATUS_OPTIONS.map((opt) => (
+                {statusItems.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
-                    {statusLabels[opt.value] ?? opt.label}
+                    {opt.label}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -98,7 +104,7 @@ export function DimensionEditor({
             variant="outline"
             disabled={isPending || selected === currentStatus}
           >
-            {isPending ? <Spinner /> : "Save"}
+            {isPending ? <Spinner /> : saveLabel}
           </Button>
         </form>
       ) : null}

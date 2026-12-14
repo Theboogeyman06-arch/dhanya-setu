@@ -120,16 +120,12 @@ export default async function PoliciesPage() {
                       {locale === "kn" ? crop?.name_kn : crop?.name_en}
                     </Badge>
                     <Badge variant="outline">{policy.policy_type}</Badge>
-                    {policy.is_demo_sample ? (
-                      <Badge variant="outline">
-                        {t.policies.demoSampleBadge}
-                      </Badge>
-                    ) : null}
                   </div>
                 </div>
                 <CardDescription>
                   {locale === "kn" && org?.name_kn ? org.name_kn : org?.name} ·{" "}
-                  {latest.rate_source} · Effective {latest.effective_from}
+                  {latest.rate_source} · {t.policies.effectiveFrom}{" "}
+                  {latest.effective_from}
                 </CardDescription>
               </CardHeader>
 
@@ -142,7 +138,7 @@ export default async function PoliciesPage() {
                     {formatINR(Number(latest.rate_per_quintal_paise))}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {versions.length} total version(s)
+                    {versions.length} {t.policies.totalVersions}
                   </span>
                 </div>
 
@@ -197,6 +193,7 @@ export default async function PoliciesPage() {
                     buttonLabel={t.policies.publishNewVersion}
                     rateLabel={t.policies.newRateLabel}
                     notesLabel={t.policies.versionNotesLabel}
+                    savingLabel={t.policies.publishing}
                   />
                 </CardFooter>
               ) : null}

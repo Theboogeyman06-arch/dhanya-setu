@@ -19,9 +19,11 @@ export default async function WorkspaceLayout({
       userRole={session.profile.role}
       roleLabel={t.roles[session.profile.role]}
       brandName={t.brand.name}
-      demoBanner={t.brand.demoBanner}
       signOutLabel={t.nav.signOut}
       navLabels={{
+        groupProcurement: t.nav.groupProcurement,
+        groupAccountability: t.nav.groupAccountability,
+        groupOversight: t.nav.groupOversight,
         dashboard: t.nav.dashboard,
         transactions: t.nav.transactions,
         newTransaction: t.nav.newTransaction,
@@ -33,6 +35,8 @@ export default async function WorkspaceLayout({
         admin: t.nav.admin,
         audit: t.nav.audit,
         verification: t.nav.verification,
+        grievances: t.nav.grievances,
+        adminGrievances: t.nav.adminGrievances,
         settings: t.nav.settings,
       }}
     >

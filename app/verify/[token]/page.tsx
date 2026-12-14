@@ -214,7 +214,7 @@ export default async function PublicVerifyPage({
         <div className="flex items-center gap-2">
           <WheatIcon className="size-5 text-primary" />
           <span className="font-semibold">{t.brand.name}</span>
-          <Badge variant="secondary">{t.brand.pilotBadge}</Badge>
+          <Badge variant="secondary">{t.brand.regionBadge}</Badge>
         </div>
         <div className="flex items-center gap-2">
           <LanguageSwitcher locale={locale} />
@@ -242,7 +242,7 @@ export default async function PublicVerifyPage({
       {dto.transaction.requires_reacknowledgement ? (
         <Alert variant="destructive">
           <AlertTriangleIcon />
-          <AlertTitle>Re-Acknowledgement Required</AlertTitle>
+          <AlertTitle>{t.transactions.reackTitle}</AlertTitle>
           <AlertDescription>{t.transactions.reackWarning}</AlertDescription>
         </Alert>
       ) : null}
@@ -311,7 +311,8 @@ export default async function PublicVerifyPage({
                   : ""}
               </div>
               <div className="text-xs text-muted-foreground">
-                {formatINR(Number(dto.policy.rate_per_quintal_paise))}/qtl ·{" "}
+                {formatINR(Number(dto.policy.rate_per_quintal_paise))}/
+                {t.common.quintals} ·{" "}
                 {locale === "kn" ? dto.policy.title_kn : dto.policy.title_en} (v
                 {dto.policy.version_number})
               </div>
@@ -356,7 +357,7 @@ export default async function PublicVerifyPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <ScaleIcon className="size-4 text-primary" />
-              Measurements &amp; Quality Provenance
+              {t.transactions.step2Title} · {t.transactions.step3Title}
             </CardTitle>
             {activeWeight ? (
               <ProvenanceBadge
@@ -423,7 +424,7 @@ export default async function PublicVerifyPage({
                       : q.parameter_name_en}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Standard: ≤ {q.threshold_value}
+                    {t.transactions.thresholdPrefix} ≤ {q.threshold_value}
                     {q.unit}
                     {q.adjustment_reason ? ` · ${q.adjustment_reason}` : ""}
                   </span>
@@ -443,11 +444,11 @@ export default async function PublicVerifyPage({
 
             {historicalQuality.length > 0 ? (
               <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                Preserved prior reading(s):{" "}
+                {t.transparency.priorReadings}:{" "}
                 {historicalQuality
                   .map(
                     (h) =>
-                      `${h.parameter_name_en}: ${h.measured_value}${h.unit} (${h.provenance})`
+                      `${locale === "kn" ? h.parameter_name_kn : h.parameter_name_en}: ${h.measured_value}${h.unit} (${t.provenance[h.provenance]})`
                   )
                   .join(" · ")}
               </div>
@@ -460,7 +461,7 @@ export default async function PublicVerifyPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            {t.transactions.deductions} &amp; Calculation
+            {t.transactions.lineItemsTitle}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -515,7 +516,7 @@ export default async function PublicVerifyPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Disputes &amp; Payment Status
+            {t.transparency.settlementCardTitle}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -602,9 +603,6 @@ export default async function PublicVerifyPage({
                     t.statuses[p.status as keyof typeof t.statuses] ?? p.status
                   }
                 />
-                {p.is_simulated ? (
-                  <Badge variant="secondary">Simulated</Badge>
-                ) : null}
               </div>
               <span className="font-mono font-semibold tabular-nums">
                 {formatINR(Number(p.amount_paise))}
@@ -622,12 +620,33 @@ export default async function PublicVerifyPage({
           ackTitle: t.transactions.ackSectionTitle,
           ackNotice: t.transactions.ackDistinctNotice,
           ackButton: t.transactions.ackActionButton,
+          recordedTitle: t.transparency.recordedTitle,
+          savingLabel: t.common.saving,
+          submittingLabel: t.transparency.submitting,
           raiseDisputeTitle: t.transparency.raiseDisputeTitle,
           disputeComponent: t.transparency.disputeComponent,
           disputedRupees: t.transparency.disputedRupees,
           disputeReason: t.transparency.disputeReason,
           evidencePhoto: t.transparency.evidencePhoto,
           submitDispute: t.transparency.submitDispute,
+          componentOptions:
+            locale === "kn"
+              ? [
+                  { value: "moisture", label: "ತೇವಾಂಶ ಅಳತೆ" },
+                  { value: "weight", label: "ತೂಕ" },
+                  { value: "quality", label: "ಗುಣಮಟ್ಟ" },
+                  { value: "deduction", label: "ಕಡಿತ" },
+                  { value: "rate", label: "ದರ" },
+                  { value: "payment", label: "ಪಾವತಿ" },
+                ]
+              : [
+                  { value: "moisture", label: "Moisture Reading" },
+                  { value: "weight", label: "Weight" },
+                  { value: "quality", label: "Quality" },
+                  { value: "deduction", label: "Deduction" },
+                  { value: "rate", label: "Rate" },
+                  { value: "payment", label: "Payment" },
+                ],
         }}
       />
 
@@ -643,8 +662,8 @@ export default async function PublicVerifyPage({
               status={hashCheck.valid ? "verified" : "rejected"}
               label={
                 hashCheck.valid
-                  ? `${hashCheck.checkedCount}/${dto.events.length} Events Verified`
-                  : "Integrity Warning"
+                  ? `${hashCheck.checkedCount}/${dto.events.length} ${t.common.eventsChecked}`
+                  : t.transactions.integrityIssue
               }
             />
           </div>

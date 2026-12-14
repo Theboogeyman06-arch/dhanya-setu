@@ -4,6 +4,8 @@ import { AlertTriangleIcon } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { enDictionary } from "@/lib/i18n/dictionaries/en"
+import { knDictionary } from "@/lib/i18n/dictionaries/kn"
 
 export default function WorkspaceError({
   error,
@@ -12,18 +14,20 @@ export default function WorkspaceError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const isKn =
+    typeof document !== "undefined" && document.documentElement.lang === "kn"
+  const t = isKn ? knDictionary : enDictionary
+
   return (
     <div className="flex flex-col gap-4 py-8">
       <Alert variant="destructive">
         <AlertTriangleIcon />
-        <AlertTitle>Something went wrong</AlertTitle>
-        <AlertDescription>
-          {error.message || "Unable to load this procurement view."}
-        </AlertDescription>
+        <AlertTitle>{t.common.errorTitle}</AlertTitle>
+        <AlertDescription>{error.message || t.common.errorBody}</AlertDescription>
       </Alert>
       <div>
         <Button variant="outline" size="sm" onClick={() => reset()}>
-          Try Again
+          {t.common.tryAgain}
         </Button>
       </div>
     </div>

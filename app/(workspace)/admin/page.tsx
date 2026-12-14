@@ -44,9 +44,7 @@ export default async function AdminOverviewPage() {
             {t.nav.admin} &amp; {t.nav.audit}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Oversight across registered buyers, 5-dimension verification, and
-            append-only audit logs. Platform admins cannot silently overwrite
-            buyer transaction records.
+            {t.admin.overviewSubtitle}
           </p>
         </div>
 
@@ -78,13 +76,21 @@ export default async function AdminOverviewPage() {
             <ShieldAlertIcon data-icon="inline-start" />
             {t.nav.audit}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/admin/grievances" />}
+            nativeButton={false}
+          >
+            {t.nav.adminGrievances}
+          </Button>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardDescription>Registered Buyers</CardDescription>
+            <CardDescription>{t.admin.registeredBuyers}</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
               {orgs?.length ?? 0}
             </CardTitle>
@@ -92,7 +98,7 @@ export default async function AdminOverviewPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Total Platform Transactions</CardDescription>
+            <CardDescription>{t.admin.totalPlatformSales}</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
               {txnCount ?? 0}
             </CardTitle>
@@ -100,7 +106,7 @@ export default async function AdminOverviewPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Total Disputes Logged</CardDescription>
+            <CardDescription>{t.admin.totalDisputes}</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
               {disputeCount ?? 0}
             </CardTitle>
@@ -128,7 +134,7 @@ export default async function AdminOverviewPage() {
                 </div>
               </div>
               <CardDescription>
-                Registration Ref: {org.registration_ref ?? "—"}
+                {t.farmers.identityRefValue}: {org.registration_ref ?? "—"}
               </CardDescription>
             </CardHeader>
             <CardContent>

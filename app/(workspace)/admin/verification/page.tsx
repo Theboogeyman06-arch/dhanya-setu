@@ -68,7 +68,7 @@ export default async function AdminVerificationPage() {
                 {t.buyerCategories[
                   org.buyer_category as keyof typeof t.buyerCategories
                 ] ?? org.buyer_category}{" "}
-                · Ref: {org.registration_ref ?? "—"}
+                · {t.farmers.identityRefValue}: {org.registration_ref ?? "—"}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -79,6 +79,7 @@ export default async function AdminVerificationPage() {
                 currentStatus={org.identity_status}
                 canEdit={canEdit}
                 statusLabels={t.dimensionStatus}
+                saveLabel={t.common.save}
               />
               <DimensionEditor
                 organizationId={org.id}
@@ -87,6 +88,7 @@ export default async function AdminVerificationPage() {
                 currentStatus={org.operational_status}
                 canEdit={canEdit}
                 statusLabels={t.dimensionStatus}
+                saveLabel={t.common.save}
               />
               <DimensionEditor
                 organizationId={org.id}
@@ -95,6 +97,7 @@ export default async function AdminVerificationPage() {
                 currentStatus={org.measurement_status}
                 canEdit={canEdit}
                 statusLabels={t.dimensionStatus}
+                saveLabel={t.common.save}
               />
               <DimensionEditor
                 organizationId={org.id}
@@ -103,6 +106,7 @@ export default async function AdminVerificationPage() {
                 currentStatus={org.integrity_status}
                 canEdit={canEdit}
                 statusLabels={t.dimensionStatus}
+                saveLabel={t.common.save}
               />
               <DimensionEditor
                 organizationId={org.id}
@@ -111,6 +115,7 @@ export default async function AdminVerificationPage() {
                 currentStatus={org.payment_accountability_status}
                 canEdit={canEdit}
                 statusLabels={t.dimensionStatus}
+                saveLabel={t.common.save}
               />
             </CardContent>
           </Card>

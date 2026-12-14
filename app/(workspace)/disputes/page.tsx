@@ -18,7 +18,7 @@ import { getServerI18n } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 export default async function DisputesPage() {
-  const [session, { t }, supabase] = await Promise.all([
+  const [session, { locale, t }, supabase] = await Promise.all([
     requireRole([
       "operator",
       "centre_manager",
@@ -49,8 +49,7 @@ export default async function DisputesPage() {
           {t.nav.disputes}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Component-level disputes preserve original measurements and track
-          disputed vs. undisputed portions separately.
+          {t.disputesPage.subtitle}
         </p>
       </div>
 
@@ -63,6 +62,24 @@ export default async function DisputesPage() {
           const evidenceCount =
             (d.dispute_evidence as unknown as Array<{ id: string }> | null)
               ?.length ?? 0
+          const componentLabels: Record<string, string> =
+            locale === "kn"
+              ? {
+                  moisture: "ತೇವಾಂಶ ಅಳತೆ",
+                  weight: "ತೂಕ ಅಳತೆ",
+                  quality: "ಗುಣಮಟ್ಟ",
+                  deduction: "ಕಡಿತ",
+                  rate: "ದರ",
+                  payment: "ಪಾವತಿ",
+                }
+              : {
+                  moisture: "Moisture Reading",
+                  weight: "Weight",
+                  quality: "Quality",
+                  deduction: "Deduction",
+                  rate: "Rate",
+                  payment: "Payment",
+                }
 
           return (
             <Card key={d.id}>
@@ -72,7 +89,9 @@ export default async function DisputesPage() {
                     <CardTitle className="font-mono text-base">
                       {d.dispute_code}
                     </CardTitle>
-                    <Badge variant="outline">{d.component}</Badge>
+                    <Badge variant="outline">
+                      {componentLabels[d.component] ?? d.component}
+                    </Badge>
                     <StatusBadge
                       status={d.status}
                       label={
@@ -86,9 +105,9 @@ export default async function DisputesPage() {
                   </span>
                 </div>
                 <CardDescription>
-                  Transaction {txn?.transaction_code} ·{" "}
+                  {txn?.transaction_code} ·{" "}
                   {new Date(d.created_at).toLocaleDateString("en-IN")} ·{" "}
-                  {evidenceCount} evidence record(s)
+                  {evidenceCount} {t.transparency.proofSavedCount}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -98,6 +117,29 @@ export default async function DisputesPage() {
                     <ReviewDisputeDialog
                       disputeId={d.id}
                       disputeCode={d.dispute_code}
+                      labels={{
+                        reviewButton: t.disputesPage.reviewButton,
+                        reviewTitle: t.disputesPage.reviewTitle,
+                        reviewDesc: t.disputesPage.reviewDesc,
+                        decisionLabel: t.disputesPage.decisionLabel,
+                        adjustmentAmountLabel:
+                          t.disputesPage.adjustmentAmountLabel,
+                        notesLabel: t.disputesPage.notesLabel,
+                        saveDecision: t.disputesPage.saveDecision,
+                        savingLabel: t.common.saving,
+                        decisions: [
+                          {
+                            value: "under_review",
+                            label: t.statuses.under_review,
+                          },
+                          { value: "upheld", label: t.statuses.upheld },
+                          {
+                            value: "partially_resolved",
+                            label: t.statuses.partially_resolved,
+                          },
+                          { value: "rejected", label: t.statuses.rejected },
+                        ],
+                      }}
                     />
                   ) : null}
                   {txn ? (

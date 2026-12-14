@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-const PROTECTED_PREFIXES = [
+const WORKSPACE_PREFIXES = [
   "/dashboard",
   "/transactions",
   "/farmers",
@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/payments",
   "/centres",
   "/policies",
+  "/grievances",
   "/settings",
   "/admin",
 ]
@@ -46,11 +47,28 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  )
 
-  if (isProtected && !user) {
+  // Public grievance status tracker does not require auth
+  const isPublicGrievanceTrack = pathname.startsWith("/grievances/track/")
+
+  const isFarmerProtected =
+    pathname === "/farmer" ||
+    (pathname.startsWith("/farmer/") && pathname !== "/farmer/login")
+
+  if (isFarmerProtected && !user) {
+    const farmerLoginUrl = request.nextUrl.clone()
+    farmerLoginUrl.pathname = "/farmer/login"
+    farmerLoginUrl.searchParams.set("next", pathname)
+    return NextResponse.redirect(farmerLoginUrl)
+  }
+
+  const isWorkspaceProtected =
+    !isPublicGrievanceTrack &&
+    WORKSPACE_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+
+  if (isWorkspaceProtected && !user) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = "/login"
     loginUrl.searchParams.set("next", pathname)

@@ -37,7 +37,7 @@ export default async function FarmersPage({
 }: {
   searchParams: Promise<{ q?: string }>
 }) {
-  const [session, { t }, params, supabase] = await Promise.all([
+  const [session, { locale, t }, params, supabase] = await Promise.all([
     requireRole([
       "operator",
       "centre_manager",
@@ -82,16 +82,17 @@ export default async function FarmersPage({
           <p className="text-sm text-muted-foreground">{t.farmers.subtitle}</p>
         </div>
         {canRegister ? (
-          <RegisterFarmerDialog buttonLabel={t.farmers.registerButton} />
+          <RegisterFarmerDialog
+            locale={locale}
+            buttonLabel={t.farmers.registerButton}
+          />
         ) : null}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Farmer Lookup</CardTitle>
-          <CardDescription>
-            Search by Farmer Code, Name, Village, or District.
-          </CardDescription>
+          <CardTitle className="text-base">{t.farmers.lookupTitle}</CardTitle>
+          <CardDescription>{t.farmers.lookupSubtitle}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <form method="GET" className="flex gap-2">
@@ -103,7 +104,7 @@ export default async function FarmersPage({
             />
             <Button type="submit" variant="outline" size="sm">
               <SearchIcon data-icon="inline-start" />
-              Search
+              {t.farmers.searchButton}
             </Button>
           </form>
 
@@ -129,7 +130,9 @@ export default async function FarmersPage({
                   <TableHead className="text-right">
                     {t.farmers.transactionsCount}
                   </TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right">
+                    {t.common.actionsCol}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

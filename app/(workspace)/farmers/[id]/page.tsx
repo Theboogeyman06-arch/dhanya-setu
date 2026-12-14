@@ -114,7 +114,11 @@ export default async function FarmerDetailPage({
                 {farmer.identity_ref_type}: {farmer.identity_ref_masked}
               </Badge>
               <Badge variant="secondary">
-                {farmer.identity_verified_status}
+                {farmer.identity_verified_status === "assisted_checked"
+                  ? t.farmers.assisted_checked
+                  : farmer.identity_verified_status === "verified"
+                    ? t.farmers.verified
+                    : t.farmers.unverified_entry}
               </Badge>
             </div>
           </div>
@@ -124,24 +128,25 @@ export default async function FarmerDetailPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Individual Procurement Transactions ({txns?.length ?? 0})
+            {t.farmers.lotsTitle} ({txns?.length ?? 0})
           </CardTitle>
-          <CardDescription>
-            Same-day transactions are never merged; each lot retains its own
-            unique ID and audit trail.
-          </CardDescription>
+          <CardDescription>{t.farmers.sameDayNote}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Transaction ID</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Crop</TableHead>
-                <TableHead>Centre</TableHead>
-                <TableHead className="text-right">Net Payable</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>#</TableHead>
+                <TableHead>{t.farmers.dateCol}</TableHead>
+                <TableHead>{t.transactions.selectCrop}</TableHead>
+                <TableHead>{t.nav.centres}</TableHead>
+                <TableHead className="text-right">
+                  {t.transactions.netPayable}
+                </TableHead>
+                <TableHead>{t.common.statusCol}</TableHead>
+                <TableHead className="text-right">
+                  {t.common.actionsCol}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

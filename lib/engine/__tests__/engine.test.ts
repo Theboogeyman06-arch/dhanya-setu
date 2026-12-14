@@ -11,8 +11,9 @@ import {
   calculateProcurement,
   calculateSettlementSummary,
 } from "../policy-calculator"
+import { computeNetWeightKg } from "../weight"
 
-describe("money and formatting", () => {
+describe("money, weight, and formatting", () => {
   it("converts rupee strings to integer paise without float error", () => {
     expect(rupeesToPaise("2300")).toBe(230_000)
     expect(rupeesToPaise("19.99")).toBe(1999)
@@ -23,6 +24,11 @@ describe("money and formatting", () => {
     expect(formatINR(21_850_000)).toBe("₹2,18,500")
     expect(formatINR(23_000_000)).toBe("₹2,30,000")
     expect(formatINR(230_050)).toBe("₹2,300.50")
+  })
+
+  it("handles decimal kg weights and rejects tare > gross", () => {
+    expect(computeNetWeightKg(1025.5, 25.5)).toBe(1000)
+    expect(() => computeNetWeightKg(100, 120)).toThrow()
   })
 })
 
@@ -46,7 +52,7 @@ describe("policy calculation engine", () => {
           kind: "excess_quality_per_unit_per_quintal",
           parameterCode: "moisture",
           thresholdValue: 14,
-          ratePaisePerUnitPerQuintal: rupeesToPaise(40), // 2% * ₹40 * 100 qtl = ₹8,000
+          ratePaisePerUnitPerQuintal: rupeesToPaise(40),
         },
         {
           code: "HANDLING_CHARGES",
@@ -56,19 +62,19 @@ describe("policy calculation engine", () => {
           reasonEn: "Disclosed centre handling charge per policy",
           reasonKn: "ನೀತಿಯ ಪ್ರಕಾರ ಕೇಂದ್ರದ ನಿರ್ವಹಣಾ ಶುಲ್ಕ",
           kind: "flat_per_quintal",
-          ratePaisePerQuintal: rupeesToPaise(35), // ₹35 * 100 qtl = ₹3,500
+          ratePaisePerQuintal: rupeesToPaise(35),
         },
       ],
     })
 
     expect(result.netKg).toBe(10000)
-    expect(result.grossValuePaise).toBe(23_000_000) // ₹2,30,000
-    expect(result.totalDeductionsPaise).toBe(1_150_000) // ₹11,500
-    expect(result.netPayablePaise).toBe(21_850_000) // ₹2,18,500
+    expect(result.grossValuePaise).toBe(23_000_000)
+    expect(result.totalDeductionsPaise).toBe(1_150_000)
+    expect(result.netPayablePaise).toBe(21_850_000)
     expect(formatINR(result.netPayablePaise)).toBe("₹2,18,500")
   })
 
-  it("supports multiple crops and quality bonuses", () => {
+  it("supports multiple crops, percent_of_gross, fixed_paise, and bonuses", () => {
     const result = calculateProcurement({
       policyVersionId: "pv-maize-v1",
       policyVersionNumber: 1,
@@ -78,16 +84,24 @@ describe("policy calculation engine", () => {
       qualityReadings: { moisture: 11.5, foreign_matter: 1.0 },
       deductionRules: [
         {
-          code: "MOISTURE_EXCESS",
-          deductionType: "moisture",
-          labelEn: "Excess Moisture",
-          labelKn: "ಹೆಚ್ಚುವರಿ ತೇವಾಂಶ",
-          reasonEn: "Above 14%",
-          reasonKn: "14% ಕ್ಕಿಂತ ಹೆಚ್ಚು",
-          kind: "excess_quality_per_unit_per_quintal",
-          parameterCode: "moisture",
-          thresholdValue: 14,
-          ratePaisePerUnitPerQuintal: rupeesToPaise(30),
+          code: "MARKET_FEE",
+          deductionType: "fee",
+          labelEn: "Market Fee",
+          labelKn: "ಮಾರುಕಟ್ಟೆ ಶುಲ್ಕ",
+          reasonEn: "1% market fee",
+          reasonKn: "1% ಮಾರುಕಟ್ಟೆ ಶುಲ್ಕ",
+          kind: "percent_of_gross",
+          basisPoints: 100,
+        },
+        {
+          code: "LAB_FEE",
+          deductionType: "lab",
+          labelEn: "Quality Test Fee",
+          labelKn: "ಪರೀಕ್ಷಾ ಶುಲ್ಕ",
+          reasonEn: "Fixed test fee",
+          reasonKn: "ನಿಗದಿತ ಪರೀಕ್ಷಾ ಶುಲ್ಕ",
+          kind: "fixed_paise",
+          amountPaise: rupeesToPaise(100),
         },
       ],
       bonusRules: [
@@ -104,25 +118,25 @@ describe("policy calculation engine", () => {
       ],
     })
 
-    expect(result.netKg).toBe(5000) // 50 qtl
+    expect(result.netKg).toBe(5000)
     expect(result.grossValuePaise).toBe(11_125_000) // ₹1,11,250
-    expect(result.totalDeductionsPaise).toBe(0)
-    expect(result.totalBonusesPaise).toBe(125_000) // 50 * ₹25 = ₹1,250
-    expect(result.netPayablePaise).toBe(11_250_000) // ₹1,12,500
+    expect(result.totalDeductionsPaise).toBe(111_250 + 10_000) // ₹1,112.50 + ₹100 = ₹1,212.50
+    expect(result.totalBonusesPaise).toBe(125_000) // ₹1,250
+    expect(result.netPayablePaise).toBe(11_128_750)
   })
 
   it("separates disputed, undisputed, initiated, and completed payments", () => {
     const settlement = calculateSettlementSummary({
-      netPayablePaise: 21_850_000, // ₹2,18,500
-      disputes: [{ status: "under_review", disputedAmountPaise: 800_000 }], // ₹8,000
+      netPayablePaise: 21_850_000,
+      disputes: [{ status: "under_review", disputedAmountPaise: 800_000 }],
       payments: [
-        { status: "completed", amountPaise: 10_000_000 }, // ₹1,00,000 paid
-        { status: "initiated", amountPaise: 11_050_000 }, // ₹1,10,500 initiated only
+        { status: "completed", amountPaise: 10_000_000 },
+        { status: "initiated", amountPaise: 11_050_000 },
       ],
     })
 
     expect(settlement.disputedPaise).toBe(800_000)
-    expect(settlement.undisputedPaise).toBe(21_050_000) // ₹2,10,500
+    expect(settlement.undisputedPaise).toBe(21_050_000)
     expect(settlement.completedPaidPaise).toBe(10_000_000)
     expect(settlement.initiatedPendingPaise).toBe(11_050_000)
     expect(settlement.remainingPayablePaise).toBe(11_050_000)
@@ -130,7 +144,7 @@ describe("policy calculation engine", () => {
 })
 
 describe("SHA-256 hash chain", () => {
-  it("verifies an intact event chain and detects tampering", () => {
+  it("verifies an intact event chain and detects tampering or gaps", () => {
     const txnId = "txn-123"
     const payload1 = buildCanonicalEventEnvelope({
       transactionId: txnId,
@@ -184,7 +198,6 @@ describe("SHA-256 hash chain", () => {
       reason: null,
     })
 
-    // Simulate tampering with event 1 payload
     const tampered = [
       { ...events[0], payloadCanonicalJson: '{"tampered":true}' },
       events[1],
@@ -192,5 +205,8 @@ describe("SHA-256 hash chain", () => {
     const verification = verifyTransactionHashChain(tampered)
     expect(verification.valid).toBe(false)
     expect(verification.brokenAtSequence).toBe(1)
+
+    const gapped = [{ ...events[1], sequenceNo: 2 }]
+    expect(verifyTransactionHashChain(gapped).valid).toBe(false)
   })
 })

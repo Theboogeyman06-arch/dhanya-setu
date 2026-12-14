@@ -161,7 +161,7 @@ export default async function TransactionReceiptPage({
           nativeButton={false}
         >
           <ArrowLeftIcon data-icon="inline-start" />
-          Back to Transaction
+          {t.transactions.backToTxn}
         </Button>
         <div className="flex items-center gap-3">
           <LanguageSwitcher locale={locale} />
@@ -176,7 +176,7 @@ export default async function TransactionReceiptPage({
             <div className="flex items-center gap-2">
               <WheatIcon className="size-5" />
               <span className="text-lg font-bold">{t.brand.name}</span>
-              <Badge variant="outline">{t.brand.pilotBadge}</Badge>
+              <Badge variant="outline">{t.brand.regionBadge}</Badge>
             </div>
             <h1 className="text-base font-semibold">
               {t.transparency.receiptTitle}
@@ -195,7 +195,7 @@ export default async function TransactionReceiptPage({
               className="size-28 rounded border p-1"
             />
             <span className="font-mono text-[10px] text-neutral-600">
-              Scan to verify independently
+              {t.transparency.scanToVerify}
             </span>
           </div>
         </div>
@@ -204,7 +204,9 @@ export default async function TransactionReceiptPage({
 
         <div className="grid gap-3 text-xs sm:grid-cols-2">
           <div>
-            <div className="font-semibold text-neutral-600">Buyer &amp; Centre</div>
+            <div className="font-semibold text-neutral-600">
+              {t.transparency.buyerCentreHeading}
+            </div>
             <div className="font-medium">
               {locale === "kn" && org?.name_kn ? org.name_kn : org?.name}
             </div>
@@ -219,7 +221,7 @@ export default async function TransactionReceiptPage({
 
           <div>
             <div className="font-semibold text-neutral-600">
-              Farmer Reference
+              {t.transparency.farmerRefHeading}
             </div>
             <div className="font-medium">{farmer?.full_name}</div>
             <div className="font-mono">{farmer?.farmer_code}</div>
@@ -248,11 +250,11 @@ export default async function TransactionReceiptPage({
             </div>
           </div>
           <div>
-            <div className="text-neutral-600">Policy Version</div>
+            <div className="text-neutral-600">{t.policies.version}</div>
             <div className="font-mono">v{pv.version_number}</div>
           </div>
           <div>
-            <div className="text-neutral-600">Status</div>
+            <div className="text-neutral-600">{t.common.statusCol}</div>
             <div className="font-medium">
               {t.statuses[txn.status as keyof typeof t.statuses] ?? txn.status}
             </div>
@@ -292,13 +294,14 @@ export default async function TransactionReceiptPage({
         {activeQuality.length > 0 ? (
           <div className="flex flex-col gap-1 text-xs">
             <div className="font-semibold text-neutral-600">
-              Quality Readings ({activeQuality[0].provenance})
+              {t.transactions.step3Title} (
+              {t.provenance[activeQuality[0].provenance]})
             </div>
             {activeQuality.map((q) => (
               <div key={q.parameter_code} className="flex justify-between">
                 <span>
                   {locale === "kn" ? q.parameter_name_kn : q.parameter_name_en}{" "}
-                  (Std ≤ {q.threshold_value}
+                  ({t.transactions.thresholdPrefix} ≤ {q.threshold_value}
                   {q.unit})
                 </span>
                 <span className="font-mono font-semibold">
@@ -344,21 +347,27 @@ export default async function TransactionReceiptPage({
 
         <div className="flex flex-wrap justify-between gap-2 text-[11px] text-neutral-600">
           <span>
-            Acknowledgement:{" "}
+            {t.transparency.acknowledgementLabel}:{" "}
             {acks.length > 0
-              ? `Recorded (${acks[0].method})`
-              : "Pending Farmer Acknowledgement"}
+              ? `${t.transparency.recordedTitle} (${acks[0].method})`
+              : t.transparency.pendingReview}
           </span>
           <span>
-            Payment:{" "}
+            {t.transparency.paymentLabel}:{" "}
             {payments.length > 0
-              ? payments.map((p) => p.status).join(", ")
-              : "Not Initiated"}
+              ? payments
+                  .map(
+                    (p) =>
+                      t.statuses[p.status as keyof typeof t.statuses] ??
+                      p.status
+                  )
+                  .join(", ")
+              : t.transparency.notInitiated}
           </span>
         </div>
 
         <div className="font-mono text-[10px] text-neutral-500">
-          Verify URL: /verify/{txn.verification_token}
+          {t.transactions.publicVerifyLink}: /verify/{txn.verification_token}
         </div>
       </section>
     </div>

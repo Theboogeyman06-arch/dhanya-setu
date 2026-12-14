@@ -120,22 +120,23 @@ export default async function AdminAuditPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Per-Transaction Hash-Chain Integrity
+            {t.transactions.activityTitle}
           </CardTitle>
-          <CardDescription>
-            Every sequence is verified server-side via SHA256(prev_hash |
-            canonical_payload).
-          </CardDescription>
+          <CardDescription>{t.transactions.activityDesc}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Transaction ID</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Events</TableHead>
-                <TableHead>Hash Chain</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>#</TableHead>
+                <TableHead>{t.common.statusCol}</TableHead>
+                <TableHead className="text-right">
+                  {t.common.eventsChecked}
+                </TableHead>
+                <TableHead>{t.transactions.verifiedUnaltered}</TableHead>
+                <TableHead className="text-right">
+                  {t.common.actionsCol}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -161,8 +162,8 @@ export default async function AdminAuditPage() {
                       status={item.check.valid ? "verified" : "rejected"}
                       label={
                         item.check.valid
-                          ? `Intact (${item.check.checkedCount}/${item.eventCount})`
-                          : (item.check.reason ?? "Broken")
+                          ? `${t.transactions.verifiedUnaltered} (${item.check.checkedCount}/${item.eventCount})`
+                          : (item.check.reason ?? t.transactions.integrityIssue)
                       }
                     />
                   </TableCell>
@@ -186,7 +187,7 @@ export default async function AdminAuditPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Recent Append-Only Audit Events
+            {t.admin.recentActivityTitle}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
@@ -208,7 +209,10 @@ export default async function AdminAuditPage() {
                     #{ev.sequence_no}
                   </Badge>
                   <span className="font-medium">{ev.event_type}</span>
-                  <Badge variant="secondary">{ev.actor_role}</Badge>
+                  <Badge variant="secondary">
+                    {t.roles[ev.actor_role as keyof typeof t.roles] ??
+                      ev.actor_role}
+                  </Badge>
                 </div>
                 <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
                   <span>{ev.event_hash.slice(0, 12)}…</span>

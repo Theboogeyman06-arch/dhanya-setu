@@ -60,29 +60,30 @@ export default async function AdminBuyersPage() {
           {t.admin.buyersTitle}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Platform registration does not represent government licensing or
-          regulatory endorsement.
+          {t.admin.buyersSubtitle}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Buyers Registry</CardTitle>
-          <CardDescription>
-            Government agencies, private buyers, and cooperatives.
-          </CardDescription>
+          <CardTitle className="text-base">{t.admin.buyersTitle}</CardTitle>
+          <CardDescription>{t.admin.buyersSubtitle}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Buyer Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Centres</TableHead>
-                <TableHead className="text-right">Transactions</TableHead>
-                <TableHead>Identity</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>#</TableHead>
+                <TableHead>{t.admin.registeredBuyers}</TableHead>
+                <TableHead>{t.farmers.identityRefType}</TableHead>
+                <TableHead className="text-right">{t.nav.centres}</TableHead>
+                <TableHead className="text-right">
+                  {t.nav.transactions}
+                </TableHead>
+                <TableHead>{t.verificationDimensions.identity}</TableHead>
+                <TableHead className="text-right">
+                  {t.common.actionsCol}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

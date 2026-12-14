@@ -35,25 +35,38 @@ import {
 } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 
-const REF_TYPES = [
-  { label: "Mobile Number (Masked)", value: "MOBILE" },
-  { label: "FRUITS ID", value: "FRUITS" },
-  { label: "Cooperative Reference", value: "COOP_REF" },
-  { label: "Assisted Registration", value: "ASSISTED" },
-]
-
-const VERIFY_STATUSES = [
-  { label: "Unverified Entry (Default)", value: "unverified_entry" },
-  { label: "Assisted Checked at Centre", value: "assisted_checked" },
-]
+import { enDictionary } from "@/lib/i18n/dictionaries/en"
+import { knDictionary } from "@/lib/i18n/dictionaries/kn"
+import type { Locale } from "@/lib/i18n/types"
 
 export function RegisterFarmerDialog({
+  locale = "en",
   buttonLabel,
   onRegistered,
 }: {
+  locale?: Locale
   buttonLabel: string
   onRegistered?: (farmer: { id: string; label: string }) => void
 }) {
+  const t = locale === "kn" ? knDictionary : enDictionary
+  const refTypes =
+    locale === "kn"
+      ? [
+          { label: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (ಮರೆಮಾಡಿದ)", value: "MOBILE" },
+          { label: "FRUITS ಐಡಿ", value: "FRUITS" },
+          { label: "ಸಹಕಾರಿ ಉಲ್ಲೇಖ", value: "COOP_REF" },
+          { label: "ಸಹಾಯಕ ನೋಂದಣಿ", value: "ASSISTED" },
+        ]
+      : [
+          { label: "Mobile Number (Masked)", value: "MOBILE" },
+          { label: "FRUITS ID", value: "FRUITS" },
+          { label: "Cooperative Reference", value: "COOP_REF" },
+          { label: "Assisted Registration", value: "ASSISTED" },
+        ]
+  const verifyStatuses = [
+    { label: t.farmers.unverified_entry, value: "unverified_entry" },
+    { label: t.farmers.assisted_checked, value: "assisted_checked" },
+  ]
   const [open, setOpen] = useState(false)
   const [refType, setRefType] = useState<string>("MOBILE")
   const [verifyStatus, setVerifyStatus] = useState<string>("unverified_entry")
@@ -82,10 +95,7 @@ export function RegisterFarmerDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{buttonLabel}</DialogTitle>
-          <DialogDescription>
-            Avoid collecting unnecessary sensitive identity documents. Entering an
-            ID reference does not mark identity as independently verified.
-          </DialogDescription>
+          <DialogDescription>{t.farmers.subtitle}</DialogDescription>
         </DialogHeader>
 
         <form action={action} className="flex flex-col gap-4">
@@ -99,11 +109,11 @@ export function RegisterFarmerDialog({
             <Field
               data-invalid={Boolean(state?.fieldErrors?.fullName) || undefined}
             >
-              <FieldLabel htmlFor="fullName">Full Name</FieldLabel>
+              <FieldLabel htmlFor="fullName">{t.farmers.fullName}</FieldLabel>
               <Input
                 id="fullName"
                 name="fullName"
-                placeholder="e.g. Shivanna Gowda"
+                placeholder={t.farmers.fullName}
                 required
               />
               {state?.fieldErrors?.fullName?.[0] ? (
@@ -117,30 +127,35 @@ export function RegisterFarmerDialog({
               <Field
                 data-invalid={Boolean(state?.fieldErrors?.village) || undefined}
               >
-                <FieldLabel htmlFor="village">Village</FieldLabel>
+                <FieldLabel htmlFor="village">{t.farmers.village}</FieldLabel>
                 <Input
                   id="village"
                   name="village"
-                  placeholder="Kiragavalu"
+                  placeholder={t.farmers.village}
                   required
                 />
               </Field>
               <Field
                 data-invalid={Boolean(state?.fieldErrors?.taluk) || undefined}
               >
-                <FieldLabel htmlFor="taluk">Taluk</FieldLabel>
-                <Input id="taluk" name="taluk" placeholder="Malavalli" required />
+                <FieldLabel htmlFor="taluk">{t.farmers.taluk}</FieldLabel>
+                <Input
+                  id="taluk"
+                  name="taluk"
+                  placeholder={t.farmers.taluk}
+                  required
+                />
               </Field>
               <Field
                 data-invalid={
                   Boolean(state?.fieldErrors?.district) || undefined
                 }
               >
-                <FieldLabel htmlFor="district">District</FieldLabel>
+                <FieldLabel htmlFor="district">{t.farmers.district}</FieldLabel>
                 <Input
                   id="district"
                   name="district"
-                  placeholder="Mandya"
+                  placeholder={t.farmers.district}
                   required
                 />
               </Field>
@@ -148,10 +163,10 @@ export function RegisterFarmerDialog({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <Field>
-                <FieldLabel>Reference Type</FieldLabel>
+                <FieldLabel>{t.farmers.identityRefType}</FieldLabel>
                 <input type="hidden" name="identityRefType" value={refType} />
                 <Select
-                  items={REF_TYPES}
+                  items={refTypes}
                   value={refType}
                   onValueChange={(v) => v && setRefType(v)}
                 >
@@ -160,7 +175,7 @@ export function RegisterFarmerDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {REF_TYPES.map((item) => (
+                      {refTypes.map((item) => (
                         <SelectItem key={item.value} value={item.value}>
                           {item.label}
                         </SelectItem>
@@ -176,26 +191,26 @@ export function RegisterFarmerDialog({
                 }
               >
                 <FieldLabel htmlFor="identityRefInput">
-                  Reference (Last 4 / Masked)
+                  {t.farmers.identityRefValue}
                 </FieldLabel>
                 <Input
                   id="identityRefInput"
                   name="identityRefInput"
-                  placeholder="Last 4 digits or code"
+                  placeholder={t.farmers.identityRefValue}
                   required
                 />
               </Field>
             </div>
 
             <Field>
-              <FieldLabel>Identity Verification Classification</FieldLabel>
+              <FieldLabel>{t.farmers.identityStatus}</FieldLabel>
               <input
                 type="hidden"
                 name="identityVerifiedStatus"
                 value={verifyStatus}
               />
               <Select
-                items={VERIFY_STATUSES}
+                items={verifyStatuses}
                 value={verifyStatus}
                 onValueChange={(v) => v && setVerifyStatus(v)}
               >
@@ -204,7 +219,7 @@ export function RegisterFarmerDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {VERIFY_STATUSES.map((item) => (
+                    {verifyStatuses.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
@@ -220,7 +235,7 @@ export function RegisterFarmerDialog({
               {isPending ? (
                 <>
                   <Spinner data-icon="inline-start" />
-                  Saving...
+                  {t.common.saving}
                 </>
               ) : (
                 buttonLabel

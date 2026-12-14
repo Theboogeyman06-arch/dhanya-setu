@@ -65,8 +65,7 @@ export default async function PaymentsPage() {
           {t.nav.payments}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Payment initiation is strictly separated from payment completion.
-          Initiated records use amber indicators until reconciled.
+          {t.paymentsPage.subtitle}
         </p>
       </div>
 
@@ -91,22 +90,26 @@ export default async function PaymentsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Payment Ledger</CardTitle>
-          <CardDescription>
-            Simulated prototype payment records clearly labeled.
-          </CardDescription>
+          <CardTitle className="text-base">
+            {t.paymentsPage.ledgerTitle}
+          </CardTitle>
+          <CardDescription>{t.paymentsPage.ledgerDesc}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Payment ID</TableHead>
-                <TableHead>Transaction</TableHead>
-                <TableHead>Method</TableHead>
-                <TableHead>Reference</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t.paymentsPage.paymentIdCol}</TableHead>
+                <TableHead>{t.paymentsPage.transactionCol}</TableHead>
+                <TableHead>{t.paymentsPage.methodCol}</TableHead>
+                <TableHead>{t.paymentsPage.refCol}</TableHead>
+                <TableHead className="text-right">
+                  {t.paymentsPage.amountCol}
+                </TableHead>
+                <TableHead>{t.common.statusCol}</TableHead>
+                <TableHead className="text-right">
+                  {t.common.actionsCol}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -151,6 +154,26 @@ export default async function PaymentsPage() {
                           <ReconcilePaymentDialog
                             paymentId={p.id}
                             paymentCode={p.payment_code}
+                            labels={{
+                              reconcileButton: t.transparency.reconcileButton,
+                              reconcileTitle: t.transparency.reconcileTitle,
+                              reconcileDesc: t.transparency.reconcileDesc,
+                              outcomeLabel: t.common.statusCol,
+                              notesLabel: t.disputesPage.notesLabel,
+                              saveButton: t.common.save,
+                              savingLabel: t.common.saving,
+                              outcomes: [
+                                {
+                                  value: "completed",
+                                  label: t.statuses.completed,
+                                },
+                                { value: "failed", label: t.statuses.failed },
+                                {
+                                  value: "reversed",
+                                  label: t.statuses.reversed,
+                                },
+                              ],
+                            }}
                           />
                         ) : null}
                         {txn ? (

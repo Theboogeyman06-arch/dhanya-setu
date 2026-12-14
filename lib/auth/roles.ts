@@ -99,7 +99,7 @@ export function getDefaultRouteForRole(role: UserRole): string {
     case "auditor":
       return "/admin/audit"
     case "farmer":
-      return "/transactions"
+      return "/farmer"
     default:
       return "/dashboard"
   }

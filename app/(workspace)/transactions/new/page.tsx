@@ -153,8 +153,15 @@ export default async function NewTransactionPage({
           selectCentre: t.transactions.selectCentre,
           selectCrop: t.transactions.selectCrop,
           selectVariety: t.transactions.selectVariety,
+          standardVariety: t.transactions.standardVariety,
           selectPolicy: t.transactions.selectPolicy,
+          step1SetupTitle: t.transactions.step1SetupTitle,
+          step1SetupDesc: t.transactions.step1SetupDesc,
+          pinnedRulePreview: t.transactions.pinnedRulePreview,
           createAndContinue: t.transactions.createAndContinue,
+          initiating: t.transactions.initiating,
+          quintalsLabel: t.common.quintals,
+          noPolicyAlert: t.transactions.emptyBody,
         }}
       />
     </div>

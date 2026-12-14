@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { PlusCircleIcon, QrCodeIcon } from "lucide-react"
 
 import { StatusBadge } from "@/components/shared/status-badge"
@@ -36,6 +37,10 @@ export default async function DashboardPage({
     searchParams,
     createClient(),
   ])
+
+  if (session.profile.role === "farmer") {
+    redirect("/farmer")
+  }
 
   const [{ data: txns }, { data: crops }] = await Promise.all([
     supabase
@@ -235,7 +240,7 @@ export default async function DashboardPage({
               {t.dashboard.cropBreakdown}
             </CardTitle>
             <CardDescription>
-              Volume and procurement value across active crops.
+              {t.dashboard.cropBreakdownDesc}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -252,7 +257,7 @@ export default async function DashboardPage({
                 <div key={item.label} className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-medium">
-                      {item.label} ({item.count} txn)
+                      {item.label} ({item.count} {t.dashboard.lotsLabel})
                     </span>
                     <span className="font-mono text-muted-foreground tabular-nums">
                       {w.quintalsText} · {formatINR(item.valuePaise)}
@@ -278,7 +283,7 @@ export default async function DashboardPage({
             <div>
               <CardTitle>{t.nav.transactions}</CardTitle>
               <CardDescription>
-                Live records scoped to your role permissions.
+                {t.dashboard.recentSalesDesc}
               </CardDescription>
             </div>
 
@@ -333,12 +338,16 @@ export default async function DashboardPage({
                 <TableHead>ID</TableHead>
                 <TableHead>{t.farmers.fullName}</TableHead>
                 <TableHead>{t.transactions.selectCrop}</TableHead>
-                <TableHead className="text-right">Net Weight</TableHead>
+                <TableHead className="text-right">
+                  {t.transactions.netWeightKg}
+                </TableHead>
                 <TableHead className="text-right">
                   {t.transactions.netPayable}
                 </TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t.common.statusCol}</TableHead>
+                <TableHead className="text-right">
+                  {t.common.actionsCol}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

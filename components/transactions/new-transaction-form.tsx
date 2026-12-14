@@ -100,8 +100,15 @@ export function NewTransactionForm({
     selectCentre: string
     selectCrop: string
     selectVariety: string
+    standardVariety: string
     selectPolicy: string
+    step1SetupTitle: string
+    step1SetupDesc: string
+    pinnedRulePreview: string
     createAndContinue: string
+    initiating: string
+    quintalsLabel: string
+    noPolicyAlert: string
   }
 }) {
   const [farmers, setFarmers] = useState<FarmerOption[]>(initialFarmers)
@@ -170,7 +177,7 @@ export function NewTransactionForm({
   }))
 
   const varietyItems = [
-    { value: "", label: "Standard / Unspecified" },
+    { value: "", label: labels.standardVariety },
     ...filteredVarieties.map((v) => ({
       value: v.id,
       label: locale === "kn" ? v.name_kn : v.name_en,
@@ -179,19 +186,15 @@ export function NewTransactionForm({
 
   const policyItems = filteredPolicies.map((p) => ({
     value: p.latest_version_id,
-    label: `${locale === "kn" ? p.title_kn : p.title_en} (v${p.latest_version_number} · ${formatINR(p.rate_per_quintal_paise)}/qtl)`,
+    label: `${locale === "kn" ? p.title_kn : p.title_en} (v${p.latest_version_number} · ${formatINR(p.rate_per_quintal_paise)}/${labels.quintalsLabel})`,
   }))
 
   return (
     <form action={action}>
       <Card>
         <CardHeader>
-          <CardTitle>Step 1 · Transaction Setup</CardTitle>
-          <CardDescription>
-            Each initiation creates a unique transaction ID and pins the
-            selected policy version so future policy updates never alter this
-            record.
-          </CardDescription>
+          <CardTitle>{labels.step1SetupTitle}</CardTitle>
+          <CardDescription>{labels.step1SetupDesc}</CardDescription>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-5">
@@ -206,6 +209,7 @@ export function NewTransactionForm({
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel>{labels.selectFarmer}</FieldLabel>
                 <RegisterFarmerDialog
+                  locale={locale}
                   buttonLabel={labels.registerFarmer}
                   onRegistered={(created) => {
                     const parts = created.label.split(" (")
@@ -348,10 +352,7 @@ export function NewTransactionForm({
                 </Select>
               ) : (
                 <Alert variant="destructive">
-                  <AlertDescription>
-                    No active procurement policy configured for this crop yet.
-                    Select Paddy, Maize, or Ragi (or add a policy first).
-                  </AlertDescription>
+                  <AlertDescription>{labels.noPolicyAlert}</AlertDescription>
                 </Alert>
               )}
             </Field>
@@ -361,8 +362,10 @@ export function NewTransactionForm({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3 text-xs">
               <div className="flex flex-col gap-0.5">
                 <span className="font-medium">
-                  Pinned Policy: v{activePolicy.latest_version_number} ·{" "}
-                  {formatINR(activePolicy.rate_per_quintal_paise)}/qtl
+                  {labels.pinnedRulePreview}: v
+                  {activePolicy.latest_version_number} ·{" "}
+                  {formatINR(activePolicy.rate_per_quintal_paise)}/
+                  {labels.quintalsLabel}
                 </span>
                 <span className="text-muted-foreground">
                   {activePolicy.rate_source}
@@ -370,9 +373,6 @@ export function NewTransactionForm({
               </div>
               <div className="flex gap-2">
                 <Badge variant="outline">{activePolicy.policy_type}</Badge>
-                {activePolicy.is_demo_sample ? (
-                  <Badge variant="secondary">Demo Sample Policy</Badge>
-                ) : null}
               </div>
             </div>
           ) : null}
@@ -386,7 +386,7 @@ export function NewTransactionForm({
             {isPending ? (
               <>
                 <Spinner data-icon="inline-start" />
-                Initiating...
+                {labels.initiating}
               </>
             ) : (
               <>

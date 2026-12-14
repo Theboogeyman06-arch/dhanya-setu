@@ -9,7 +9,6 @@ import {
   type PublicVerifyActionState,
 } from "@/app/actions/public-verify"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -31,15 +30,6 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 
-const COMPONENTS = [
-  { value: "moisture", label: "Moisture Reading / ತೇವಾಂಶ" },
-  { value: "weight", label: "Weight / ತೂಕ" },
-  { value: "quality", label: "Quality / ಗುಣಮಟ್ಟ" },
-  { value: "deduction", label: "Deduction / ಕಡಿತ" },
-  { value: "rate", label: "Rate / ದರ" },
-  { value: "payment", label: "Payment / ಪಾವತಿ" },
-]
-
 export function PublicVerifyActions({
   token,
   hasCalculation,
@@ -51,12 +41,16 @@ export function PublicVerifyActions({
     ackTitle: string
     ackNotice: string
     ackButton: string
+    recordedTitle: string
+    savingLabel: string
+    submittingLabel: string
     raiseDisputeTitle: string
     disputeComponent: string
     disputedRupees: string
     disputeReason: string
     evidencePhoto: string
     submitDispute: string
+    componentOptions: Array<{ value: string; label: string }>
   }
 }) {
   const [component, setComponent] = useState<string>("moisture")
@@ -78,10 +72,7 @@ export function PublicVerifyActions({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">{labels.ackTitle}</CardTitle>
-          <Badge variant="outline">Simulated Prototype Action</Badge>
-        </div>
+        <CardTitle className="text-base">{labels.ackTitle}</CardTitle>
         <CardDescription>{labels.ackNotice}</CardDescription>
       </CardHeader>
 
@@ -94,7 +85,7 @@ export function PublicVerifyActions({
         {ackState?.successMessage ? (
           <Alert>
             <CheckCircle2Icon />
-            <AlertTitle>Recorded</AlertTitle>
+            <AlertTitle>{labels.recordedTitle}</AlertTitle>
             <AlertDescription>{ackState.successMessage}</AlertDescription>
           </Alert>
         ) : null}
@@ -109,7 +100,7 @@ export function PublicVerifyActions({
             {ackPending ? (
               <>
                 <Spinner data-icon="inline-start" />
-                Recording...
+                {labels.savingLabel}
               </>
             ) : (
               <>
@@ -148,7 +139,7 @@ export function PublicVerifyActions({
               <Field>
                 <FieldLabel>{labels.disputeComponent}</FieldLabel>
                 <Select
-                  items={COMPONENTS}
+                  items={labels.componentOptions}
                   value={component}
                   onValueChange={(v) => v && setComponent(v)}
                 >
@@ -157,7 +148,7 @@ export function PublicVerifyActions({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {COMPONENTS.map((c) => (
+                      {labels.componentOptions.map((c) => (
                         <SelectItem key={c.value} value={c.value}>
                           {c.label}
                         </SelectItem>
@@ -174,7 +165,7 @@ export function PublicVerifyActions({
                 <Input
                   id="pubDisputedRupees"
                   name="disputedAmountRupees"
-                  placeholder="e.g. 8000"
+                  placeholder="8000"
                   required
                 />
               </Field>
@@ -187,7 +178,7 @@ export function PublicVerifyActions({
               <Input
                 id="pubDisputeDesc"
                 name="description"
-                placeholder="Explain which reading or deduction you are disputing"
+                placeholder={labels.disputeReason}
                 required
               />
             </Field>
@@ -215,7 +206,7 @@ export function PublicVerifyActions({
               {dispPending ? (
                 <>
                   <Spinner data-icon="inline-start" />
-                  Submitting...
+                  {labels.submittingLabel}
                 </>
               ) : (
                 labels.submitDispute

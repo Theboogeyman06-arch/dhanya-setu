@@ -134,20 +134,17 @@ export default async function CentreDetailPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t.centres.devicesTitle}</CardTitle>
-          <CardDescription>
-            Manual entries during prototype workflows are still classified as
-            OPERATOR rather than hardware-captured DEVICE readings.
-          </CardDescription>
+          <CardDescription>{t.centres.devicesSubtitle}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Device</TableHead>
-                <TableHead>Type</TableHead>
+                <TableHead>{t.centres.deviceCol}</TableHead>
+                <TableHead>{t.centres.typeCol}</TableHead>
                 <TableHead>{t.centres.serialNo}</TableHead>
                 <TableHead>{t.centres.calibration}</TableHead>
-                <TableHead>Valid Until</TableHead>
+                <TableHead>{t.centres.validUntil}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

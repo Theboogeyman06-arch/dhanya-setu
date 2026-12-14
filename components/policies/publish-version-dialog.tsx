@@ -30,6 +30,7 @@ export function PublishPolicyVersionDialog({
   buttonLabel,
   rateLabel,
   notesLabel,
+  savingLabel,
 }: {
   policyId: string
   policyTitle: string
@@ -38,6 +39,7 @@ export function PublishPolicyVersionDialog({
   buttonLabel: string
   rateLabel: string
   notesLabel: string
+  savingLabel: string
 }) {
   const [open, setOpen] = useState(false)
   const [state, action, isPending] = useActionState<
@@ -62,10 +64,7 @@ export function PublishPolicyVersionDialog({
           <DialogTitle>
             {buttonLabel} · v{nextVersionNumber}
           </DialogTitle>
-          <DialogDescription>
-            {policyTitle}. Historical transactions stay pinned to earlier
-            versions.
-          </DialogDescription>
+          <DialogDescription>{policyTitle}</DialogDescription>
         </DialogHeader>
 
         <form action={action} className="flex flex-col gap-4">
@@ -94,7 +93,7 @@ export function PublishPolicyVersionDialog({
               <Input
                 id={`notes-${policyId}`}
                 name="notesEn"
-                placeholder="e.g. Updated seasonal commercial rate"
+                placeholder={notesLabel}
                 required
               />
             </Field>
@@ -105,10 +104,10 @@ export function PublishPolicyVersionDialog({
               {isPending ? (
                 <>
                   <Spinner data-icon="inline-start" />
-                  Publishing...
+                  {savingLabel}
                 </>
               ) : (
-                `Publish v${nextVersionNumber}`
+                `${buttonLabel} (v${nextVersionNumber})`
               )}
             </Button>
           </DialogFooter>

@@ -10,8 +10,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { getServerI18n } from "@/lib/i18n/server"
 
-export default function VerifyTokenNotFound() {
+export default async function VerifyTokenNotFound() {
+  const { t } = await getServerI18n()
+
   return (
     <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-4 py-12">
       <Empty>
@@ -19,15 +22,12 @@ export default function VerifyTokenNotFound() {
           <EmptyMedia variant="icon">
             <QrCodeIcon />
           </EmptyMedia>
-          <EmptyTitle>Verification Record Not Found</EmptyTitle>
-          <EmptyDescription>
-            This QR code or verification token does not match an active
-            procurement record.
-          </EmptyDescription>
+          <EmptyTitle>{t.common.receiptNotFoundTitle}</EmptyTitle>
+          <EmptyDescription>{t.common.receiptNotFoundBody}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button render={<Link href="/" />} nativeButton={false}>
-            Back to Home
+            {t.common.backHome}
           </Button>
         </EmptyContent>
       </Empty>

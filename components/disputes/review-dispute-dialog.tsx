@@ -30,19 +30,24 @@ import {
 } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 
-const DECISIONS = [
-  { value: "under_review", label: "Mark Under Review" },
-  { value: "upheld", label: "Uphold Dispute" },
-  { value: "partially_resolved", label: "Partially Resolve" },
-  { value: "rejected", label: "Reject Dispute" },
-]
-
 export function ReviewDisputeDialog({
   disputeId,
   disputeCode,
+  labels,
 }: {
   disputeId: string
   disputeCode: string
+  labels: {
+    reviewButton: string
+    reviewTitle: string
+    reviewDesc: string
+    decisionLabel: string
+    adjustmentAmountLabel: string
+    notesLabel: string
+    saveDecision: string
+    savingLabel: string
+    decisions: Array<{ value: string; label: string }>
+  }
 }) {
   const [open, setOpen] = useState(false)
   const [decision, setDecision] = useState<string>("upheld")
@@ -61,15 +66,14 @@ export function ReviewDisputeDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="xs" />}>
         <GavelIcon data-icon="inline-start" />
-        Review
+        {labels.reviewButton}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Review Dispute · {disputeCode}</DialogTitle>
-          <DialogDescription>
-            Original measurements remain preserved. If upholding a reading
-            change, also record a formal adjustment on the transaction.
-          </DialogDescription>
+          <DialogTitle>
+            {labels.reviewTitle} · {disputeCode}
+          </DialogTitle>
+          <DialogDescription>{labels.reviewDesc}</DialogDescription>
         </DialogHeader>
 
         <form action={action} className="flex flex-col gap-4">
@@ -84,9 +88,9 @@ export function ReviewDisputeDialog({
 
           <FieldGroup>
             <Field>
-              <FieldLabel>Decision</FieldLabel>
+              <FieldLabel>{labels.decisionLabel}</FieldLabel>
               <Select
-                items={DECISIONS}
+                items={labels.decisions}
                 value={decision}
                 onValueChange={(v) => v && setDecision(v)}
               >
@@ -95,7 +99,7 @@ export function ReviewDisputeDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {DECISIONS.map((d) => (
+                    {labels.decisions.map((d) => (
                       <SelectItem key={d.value} value={d.value}>
                         {d.label}
                       </SelectItem>
@@ -107,7 +111,7 @@ export function ReviewDisputeDialog({
 
             <Field>
               <FieldLabel htmlFor={`adj-${disputeId}`}>
-                Approved Settlement Adjustment (INR)
+                {labels.adjustmentAmountLabel}
               </FieldLabel>
               <Input
                 id={`adj-${disputeId}`}
@@ -119,12 +123,12 @@ export function ReviewDisputeDialog({
 
             <Field>
               <FieldLabel htmlFor={`notes-${disputeId}`}>
-                Resolution Notes
+                {labels.notesLabel}
               </FieldLabel>
               <Input
                 id={`notes-${disputeId}`}
                 name="resolutionNotes"
-                placeholder="Explain evidence checked and decision basis"
+                placeholder={labels.notesLabel}
                 required
               />
             </Field>
@@ -135,10 +139,10 @@ export function ReviewDisputeDialog({
               {isPending ? (
                 <>
                   <Spinner data-icon="inline-start" />
-                  Saving...
+                  {labels.savingLabel}
                 </>
               ) : (
-                "Record Decision"
+                labels.saveDecision
               )}
             </Button>
           </DialogFooter>

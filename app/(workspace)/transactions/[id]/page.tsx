@@ -307,9 +307,6 @@ export default async function TransactionDetailPage({
                     txn.status
                   }
                 />
-                {txn.is_demo_scenario && txn.demo_scenario_label ? (
-                  <Badge variant="outline">{txn.demo_scenario_label}</Badge>
-                ) : null}
               </div>
               <CardDescription>
                 {farmer?.full_name} ({farmer?.farmer_code} · {farmer?.village})
@@ -331,7 +328,7 @@ export default async function TransactionDetailPage({
               <div className="text-lg font-semibold tabular-nums">
                 {txn.net_payable_paise > 0
                   ? formatINR(Number(txn.net_payable_paise))
-                  : "Pending Calculation"}
+                  : t.transactions.pendingEntry}
               </div>
             </div>
           </div>
@@ -340,7 +337,7 @@ export default async function TransactionDetailPage({
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
             <span>
-              Pinned Policy:{" "}
+              {t.transactions.pinnedRulePreview}:{" "}
               <strong>
                 {locale === "kn"
                   ? pv.procurement_policies?.title_kn
@@ -349,7 +346,7 @@ export default async function TransactionDetailPage({
               (v{pv.version_number})
             </span>
             <span className="font-mono">
-              {formatINR(Number(pv.rate_per_quintal_paise))}/qtl
+              {formatINR(Number(pv.rate_per_quintal_paise))}/{t.common.quintals}
             </span>
           </div>
 
@@ -393,22 +390,48 @@ export default async function TransactionDetailPage({
         deductions={activeDeductions}
         acknowledgements={acknowledgements}
         labels={{
+          step2Title: t.transactions.step2Title,
+          step2Desc: t.transactions.step2Desc,
+          step3Title: t.transactions.step3Title,
+          step3Desc: t.transactions.step3Desc,
+          step4Title: t.transactions.step4Title,
+          step4Desc: t.transactions.step4Desc,
+          pendingEntry: t.transactions.pendingEntry,
           grossWeightKg: t.transactions.grossWeightKg,
           tareWeightKg: t.transactions.tareWeightKg,
           netWeightKg: t.transactions.netWeightKg,
           acceptedWeightKg: t.transactions.acceptedWeightKg,
           saveWeights: t.transactions.saveWeights,
           saveQuality: t.transactions.saveQuality,
+          thresholdPrefix: t.transactions.thresholdPrefix,
+          withinLimit: t.transactions.withinLimit,
+          aboveLimit: t.transactions.aboveLimit,
           generateCalculation: t.transactions.generateCalculation,
+          calculating: t.transactions.calculating,
           grossValue: t.transactions.grossValue,
           deductions: t.transactions.deductions,
           bonuses: t.transactions.bonuses,
           netPayable: t.transactions.netPayable,
+          lineItemsTitle: t.transactions.lineItemsTitle,
           ackSectionTitle: t.transactions.ackSectionTitle,
           ackDistinctNotice: t.transactions.ackDistinctNotice,
+          ackMethodLabel: t.transactions.ackMethodLabel,
+          ackHelperText: t.transactions.ackHelperText,
           ackActionButton: t.transactions.ackActionButton,
+          acknowledgedByPrefix: t.transactions.acknowledgedByPrefix,
           finalizeButton: t.transactions.finalizeButton,
+          finalizing: t.transactions.finalizing,
+          lockedFooterNote: t.transactions.lockedFooterNote,
+          reackTitle: t.transactions.reackTitle,
           reackWarning: t.transactions.reackWarning,
+          savingLabel: t.common.saving,
+          quintalsLabel: t.common.quintals,
+          ackMethods: [
+            { value: "SIMULATED_OTP", label: t.transactions.ackMethodOtp },
+            { value: "QR_ACK", label: t.transactions.ackMethodQr },
+            { value: "ASSISTED", label: t.transactions.ackMethodAssisted },
+          ],
+          statusLabels: t.statuses,
           provenanceLabels: t.provenance,
         }}
       />
@@ -431,6 +454,8 @@ export default async function TransactionDetailPage({
         payments={paymentsRaw}
         statusLabels={t.statuses}
         labels={{
+          settlementCardTitle: t.transparency.settlementCardTitle,
+          settlementCardDesc: t.transparency.settlementCardDesc,
           totalCalculated: t.transparency.totalCalculated,
           disputedAmount: t.transparency.disputedAmount,
           undisputedAmount: t.transparency.undisputedAmount,
@@ -438,16 +463,91 @@ export default async function TransactionDetailPage({
           completedPaid: t.transparency.completedPaid,
           initiatedPending: t.transparency.initiatedPending,
           remainingPayable: t.transparency.remainingPayable,
+          disputesListTitle: t.transparency.disputesListTitle,
+          disputesListDesc: t.transparency.disputesListDesc,
+          proofSavedCount: t.transparency.proofSavedCount,
           raiseDisputeTitle: t.transparency.raiseDisputeTitle,
           disputeComponent: t.transparency.disputeComponent,
           disputedRupees: t.transparency.disputedRupees,
           disputeReason: t.transparency.disputeReason,
           evidencePhoto: t.transparency.evidencePhoto,
           submitDispute: t.transparency.submitDispute,
+          submittingLabel: t.transparency.submitting,
+          paymentWarningTitle: t.transparency.paymentWarningTitle,
           paymentWarning: t.transparency.paymentWarning,
           recordPayment: t.transparency.recordPayment,
+          amountInr: t.transparency.amountInr,
+          paymentMethod: t.transparency.paymentMethod,
+          paymentRef: t.transparency.paymentRef,
           formalAdjustmentTitle: t.transparency.formalAdjustmentTitle,
           formalAdjustmentNotice: t.transparency.formalAdjustmentNotice,
+          correctedMoistureLabel: t.transparency.correctedMoistureLabel,
+          adjustmentReasonLabel: t.transparency.adjustmentReasonLabel,
+          applyAdjustmentButton: t.transparency.applyAdjustmentButton,
+          adjustmentSaved: t.transparency.adjustmentSaved,
+          savingLabel: t.common.saving,
+          componentOptions:
+            locale === "kn"
+              ? [
+                  { value: "moisture", label: "ತೇವಾಂಶ ಅಳತೆ" },
+                  { value: "weight", label: "ತೂಕ ಅಳತೆ" },
+                  { value: "quality", label: "ಗುಣಮಟ್ಟ ಪರಿಶೀಲನೆ" },
+                  { value: "deduction", label: "ಕಡಿತ ನಿಯಮ" },
+                  { value: "rate", label: "ಖರೀದಿ ದರ" },
+                  { value: "payment", label: "ಪಾವತಿ ಬಂದಿಲ್ಲ" },
+                ]
+              : [
+                  { value: "moisture", label: "Moisture Reading" },
+                  { value: "weight", label: "Weight Measurement" },
+                  { value: "quality", label: "Quality Assessment" },
+                  { value: "deduction", label: "Deduction Rule" },
+                  { value: "rate", label: "Procurement Rate" },
+                  { value: "payment", label: "Payment Not Received" },
+                ],
+          paymentMethodOptions:
+            locale === "kn"
+              ? [
+                  { value: "bank_transfer", label: "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ (NEFT/IMPS)" },
+                  { value: "upi", label: "UPI" },
+                  { value: "govt_fto", label: "ಸರ್ಕಾರಿ ನೇರ ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ" },
+                  { value: "cash", label: "ಕೇಂದ್ರದಲ್ಲಿ ನಗದು" },
+                ]
+              : [
+                  { value: "bank_transfer", label: "Bank Transfer (NEFT/IMPS)" },
+                  { value: "upi", label: "UPI" },
+                  { value: "govt_fto", label: "Government Direct Bank Transfer" },
+                  { value: "cash", label: "Cash at Centre" },
+                ],
+          reviewDialogLabels: {
+            reviewButton: t.disputesPage.reviewButton,
+            reviewTitle: t.disputesPage.reviewTitle,
+            reviewDesc: t.disputesPage.reviewDesc,
+            decisionLabel: t.disputesPage.decisionLabel,
+            adjustmentAmountLabel: t.disputesPage.adjustmentAmountLabel,
+            notesLabel: t.disputesPage.notesLabel,
+            saveDecision: t.disputesPage.saveDecision,
+            savingLabel: t.common.saving,
+            decisions: [
+              { value: "under_review", label: t.statuses.under_review },
+              { value: "upheld", label: t.statuses.upheld },
+              { value: "partially_resolved", label: t.statuses.partially_resolved },
+              { value: "rejected", label: t.statuses.rejected },
+            ],
+          },
+          reconcileDialogLabels: {
+            reconcileButton: t.transparency.reconcileButton,
+            reconcileTitle: t.transparency.reconcileTitle,
+            reconcileDesc: t.transparency.reconcileDesc,
+            outcomeLabel: t.common.statusCol,
+            notesLabel: t.disputesPage.notesLabel,
+            saveButton: t.common.save,
+            savingLabel: t.common.saving,
+            outcomes: [
+              { value: "completed", label: t.statuses.completed },
+              { value: "failed", label: t.statuses.failed },
+              { value: "reversed", label: t.statuses.reversed },
+            ],
+          },
         }}
       />
 
@@ -457,26 +557,23 @@ export default async function TransactionDetailPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <ShieldCheckIcon className="size-4 text-primary" />
-              Append-Only Event History &amp; Hash Chain
+              {t.transactions.activityTitle}
             </CardTitle>
             <StatusBadge
               status={hashCheck.valid ? "verified" : "rejected"}
               label={
                 hashCheck.valid
-                  ? `Chain Intact (${hashCheck.checkedCount}/${rawEvents.length})`
-                  : `Chain Issue at #${hashCheck.brokenAtSequence ?? "?"}`
+                  ? `${t.transactions.verifiedUnaltered} (${hashCheck.checkedCount}/${rawEvents.length})`
+                  : t.transactions.integrityIssue
               }
             />
           </div>
-          <CardDescription>
-            Verifies recorded event integrity since capture via SHA-256 chaining
-            (does not claim physical scale accuracy).
-          </CardDescription>
+          <CardDescription>{t.transactions.activityDesc}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {!hashCheck.valid && hashCheck.reason ? (
             <Alert variant="destructive">
-              <AlertTitle>Hash Chain Verification Warning</AlertTitle>
+              <AlertTitle>{t.transactions.integrityIssue}</AlertTitle>
               <AlertDescription>{hashCheck.reason}</AlertDescription>
             </Alert>
           ) : null}
@@ -491,7 +588,10 @@ export default async function TransactionDetailPage({
                   #{ev.sequence_no}
                 </Badge>
                 <span className="font-medium">{ev.event_type}</span>
-                <Badge variant="secondary">{ev.actor_role}</Badge>
+                <Badge variant="secondary">
+                  {t.roles[ev.actor_role as keyof typeof t.roles] ??
+                    ev.actor_role}
+                </Badge>
               </div>
               <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
                 <span>{ev.event_hash.slice(0, 12)}…</span>

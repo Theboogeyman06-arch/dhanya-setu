@@ -56,12 +56,6 @@ import type { QualityParameterDefinition } from "@/lib/engine/policy-calculator"
 import { formatWeightDisplay } from "@/lib/engine/weight"
 import type { Locale } from "@/lib/i18n/types"
 
-const ACK_METHODS = [
-  { value: "SIMULATED_OTP", label: "Simulated Farmer OTP [Prototype]" },
-  { value: "QR_ACK", label: "QR Screen Confirmation [Prototype]" },
-  { value: "ASSISTED", label: "Assisted Centre Verification [Prototype]" },
-]
-
 export function TransactionWorkflow({
   locale,
   canOperate,
@@ -124,22 +118,44 @@ export function TransactionWorkflow({
     acknowledged_at: string
   }>
   labels: {
+    step2Title: string
+    step2Desc: string
+    step3Title: string
+    step3Desc: string
+    step4Title: string
+    step4Desc: string
+    pendingEntry: string
     grossWeightKg: string
     tareWeightKg: string
     netWeightKg: string
     acceptedWeightKg: string
     saveWeights: string
     saveQuality: string
+    thresholdPrefix: string
+    withinLimit: string
+    aboveLimit: string
     generateCalculation: string
+    calculating: string
     grossValue: string
     deductions: string
     bonuses: string
     netPayable: string
+    lineItemsTitle: string
     ackSectionTitle: string
     ackDistinctNotice: string
+    ackMethodLabel: string
+    ackHelperText: string
     ackActionButton: string
+    acknowledgedByPrefix: string
     finalizeButton: string
+    finalizing: string
+    lockedFooterNote: string
+    reackTitle: string
     reackWarning: string
+    savingLabel: string
+    quintalsLabel: string
+    ackMethods: Array<{ value: string; label: string }>
+    statusLabels: Record<string, string>
     provenanceLabels: Record<ProvenanceType, string>
   }
 }) {
@@ -197,7 +213,7 @@ export function TransactionWorkflow({
     <div className="flex flex-col gap-6">
       {transaction.requires_reacknowledgement ? (
         <Alert variant="destructive">
-          <AlertTitle>Re-Acknowledgement Required</AlertTitle>
+          <AlertTitle>{labels.reackTitle}</AlertTitle>
           <AlertDescription>{labels.reackWarning}</AlertDescription>
         </Alert>
       ) : null}
@@ -209,7 +225,7 @@ export function TransactionWorkflow({
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <ScaleIcon className="size-4 text-primary" />
-                Step 2 · Weighing
+                {labels.step2Title}
               </CardTitle>
               {activeWeight ? (
                 <ProvenanceBadge
@@ -217,13 +233,10 @@ export function TransactionWorkflow({
                   label={labels.provenanceLabels[activeWeight.provenance]}
                 />
               ) : (
-                <Badge variant="outline">Pending Entry</Badge>
+                <Badge variant="outline">{labels.pendingEntry}</Badge>
               )}
             </div>
-            <CardDescription>
-              Gross, Tare, Net, and Accepted weight in kilograms. Manual entries
-              are explicitly labeled as OPERATOR data.
-            </CardDescription>
+            <CardDescription>{labels.step2Desc}</CardDescription>
           </CardHeader>
 
           <CardContent className="flex flex-col gap-4">
@@ -254,7 +267,7 @@ export function TransactionWorkflow({
                         min="0.001"
                         value={grossInput}
                         onChange={(e) => setGrossInput(e.target.value)}
-                        placeholder="e.g. 10200"
+                        placeholder="10200"
                         required
                       />
                     </Field>
@@ -270,7 +283,7 @@ export function TransactionWorkflow({
                         min="0"
                         value={tareInput}
                         onChange={(e) => setTareInput(e.target.value)}
-                        placeholder="e.g. 200"
+                        placeholder="200"
                         required
                       />
                     </Field>
@@ -280,7 +293,7 @@ export function TransactionWorkflow({
                 {previewNetKg !== null ? (
                   <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2 text-xs">
                     <span className="text-muted-foreground">
-                      {labels.netWeightKg} (Wₙ = W_g − W_t)
+                      {labels.netWeightKg}
                     </span>
                     <span className="font-mono font-medium">
                       {formatWeightDisplay(previewNetKg).kgText} (
@@ -293,7 +306,7 @@ export function TransactionWorkflow({
                   {weightPending ? (
                     <>
                       <Spinner data-icon="inline-start" />
-                      Saving...
+                      {labels.savingLabel}
                     </>
                   ) : (
                     labels.saveWeights
@@ -340,7 +353,7 @@ export function TransactionWorkflow({
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No weights recorded yet.
+                {labels.pendingEntry}
               </p>
             )}
           </CardContent>
@@ -352,7 +365,7 @@ export function TransactionWorkflow({
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <WheatIcon className="size-4 text-primary" />
-                Step 3 · Quality Assessment
+                {labels.step3Title}
               </CardTitle>
               {activeQuality[0] ? (
                 <ProvenanceBadge
@@ -360,12 +373,10 @@ export function TransactionWorkflow({
                   label={labels.provenanceLabels[activeQuality[0].provenance]}
                 />
               ) : (
-                <Badge variant="outline">Policy Parameters</Badge>
+                <Badge variant="outline">{labels.pendingEntry}</Badge>
               )}
             </div>
-            <CardDescription>
-              Crop-specific parameters from the pinned policy version.
-            </CardDescription>
+            <CardDescription>{labels.step3Desc}</CardDescription>
           </CardHeader>
 
           <CardContent className="flex flex-col gap-4">
@@ -395,7 +406,7 @@ export function TransactionWorkflow({
                             {param.unit})
                           </FieldLabel>
                           <span className="font-mono text-xs text-muted-foreground">
-                            Threshold: ≤ {param.thresholdValue}
+                            {labels.thresholdPrefix}: ≤ {param.thresholdValue}
                             {param.unit}
                           </span>
                         </div>
@@ -421,7 +432,7 @@ export function TransactionWorkflow({
                   {qualityPending ? (
                     <>
                       <Spinner data-icon="inline-start" />
-                      Saving...
+                      {labels.savingLabel}
                     </>
                   ) : (
                     labels.saveQuality
@@ -445,7 +456,7 @@ export function TransactionWorkflow({
                             : q.parameter_name_en}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          Threshold: {q.threshold_value}
+                          {labels.thresholdPrefix}: {q.threshold_value}
                           {q.unit}
                         </span>
                       </div>
@@ -457,7 +468,7 @@ export function TransactionWorkflow({
                         <Badge
                           variant={aboveThreshold ? "destructive" : "secondary"}
                         >
-                          {aboveThreshold ? "Above Limit" : "Within Limit"}
+                          {aboveThreshold ? labels.aboveLimit : labels.withinLimit}
                         </Badge>
                       </div>
                     </div>
@@ -466,7 +477,7 @@ export function TransactionWorkflow({
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No quality readings recorded yet.
+                {labels.pendingEntry}
               </p>
             )}
           </CardContent>
@@ -480,12 +491,11 @@ export function TransactionWorkflow({
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <CalculatorIcon className="size-4 text-primary" />
-                Step 4 · Transparent Financial Calculation
+                {labels.step4Title}
               </CardTitle>
               <CardDescription>
-                Deterministic integer-paise calculation from the pinned policy
-                version (rate: {formatINR(ratePerQuintalPaise)}/qtl). Operators
-                cannot add arbitrary unexplained deductions.
+                {labels.step4Desc} ({formatINR(ratePerQuintalPaise)}/
+                {labels.quintalsLabel})
               </CardDescription>
             </div>
             {editable ? (
@@ -503,7 +513,7 @@ export function TransactionWorkflow({
                   {calcPending ? (
                     <>
                       <Spinner data-icon="inline-start" />
-                      Calculating...
+                      {labels.calculating}
                     </>
                   ) : (
                     labels.generateCalculation
@@ -559,7 +569,7 @@ export function TransactionWorkflow({
           {deductions.length > 0 ? (
             <div className="flex flex-col gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Itemized Policy Line Items
+                {labels.lineItemsTitle}
               </span>
               {deductions.map((line) => (
                 <div
@@ -602,13 +612,10 @@ export function TransactionWorkflow({
       {/* Step 5: Farmer Acknowledgement & Finalization */}
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <CheckCircle2Icon className="size-4 text-primary" />
-              {labels.ackSectionTitle}
-            </CardTitle>
-            <Badge variant="outline">Simulated Prototype Verification</Badge>
-          </div>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <CheckCircle2Icon className="size-4 text-primary" />
+            {labels.ackSectionTitle}
+          </CardTitle>
           <CardDescription>{labels.ackDistinctNotice}</CardDescription>
         </CardHeader>
 
@@ -630,12 +637,11 @@ export function TransactionWorkflow({
                 <Alert key={ack.id}>
                   <ShieldCheckIcon />
                   <AlertTitle>
-                    Acknowledged by {ack.acknowledged_by_label}
+                    {labels.acknowledgedByPrefix} {ack.acknowledged_by_label}
                   </AlertTitle>
                   <AlertDescription>
-                    Method: {ack.method} ·{" "}
-                    {new Date(ack.acknowledged_at).toLocaleString("en-IN")}{" "}
-                    {ack.is_simulated ? "· [Simulated Prototype Action]" : ""}
+                    {ack.method} ·{" "}
+                    {new Date(ack.acknowledged_at).toLocaleString("en-IN")}
                   </AlertDescription>
                 </Alert>
               ))}
@@ -655,14 +661,14 @@ export function TransactionWorkflow({
                 <input
                   type="hidden"
                   name="acknowledgedByLabel"
-                  value={`${farmerName} (Simulated OTP)`}
+                  value={farmerName}
                 />
 
                 <FieldGroup>
                   <Field>
-                    <FieldLabel>Acknowledgement Method</FieldLabel>
+                    <FieldLabel>{labels.ackMethodLabel}</FieldLabel>
                     <Select
-                      items={ACK_METHODS}
+                      items={labels.ackMethods}
                       value={ackMethod}
                       onValueChange={(v) => v && setAckMethod(v)}
                     >
@@ -671,7 +677,7 @@ export function TransactionWorkflow({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
-                          {ACK_METHODS.map((item) => (
+                          {labels.ackMethods.map((item) => (
                             <SelectItem key={item.value} value={item.value}>
                               {item.label}
                             </SelectItem>
@@ -679,10 +685,7 @@ export function TransactionWorkflow({
                         </SelectGroup>
                       </SelectContent>
                     </Select>
-                    <FieldDescription>
-                      Prototype feature: records an immutable acknowledgement
-                      event without real SMS dispatch.
-                    </FieldDescription>
+                    <FieldDescription>{labels.ackHelperText}</FieldDescription>
                   </Field>
                 </FieldGroup>
 
@@ -695,7 +698,7 @@ export function TransactionWorkflow({
                     {ackPending ? (
                       <>
                         <Spinner data-icon="inline-start" />
-                        Recording...
+                        {labels.savingLabel}
                       </>
                     ) : (
                       labels.ackActionButton
@@ -716,7 +719,7 @@ export function TransactionWorkflow({
                   {finalPending ? (
                     <>
                       <Spinner data-icon="inline-start" />
-                      Finalizing...
+                      {labels.finalizing}
                     </>
                   ) : (
                     <>
@@ -732,11 +735,13 @@ export function TransactionWorkflow({
 
         {isLocked ? (
           <CardFooter className="text-xs text-muted-foreground">
-            <StatusBadge status={transaction.status} label={transaction.status} />
-            <span className="ml-2">
-              Record locked against silent overwrites. Corrections require a
-              formal manager adjustment event.
-            </span>
+            <StatusBadge
+              status={transaction.status}
+              label={
+                labels.statusLabels[transaction.status] ?? transaction.status
+              }
+            />
+            <span className="ml-2">{labels.lockedFooterNote}</span>
           </CardFooter>
         ) : null}
       </Card>

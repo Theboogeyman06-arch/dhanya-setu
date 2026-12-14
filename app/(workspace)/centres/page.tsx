@@ -111,9 +111,6 @@ export default async function CentresPage() {
                         ] ?? org.buyer_category}
                       </Badge>
                     ) : null}
-                    {org?.is_demo_sample ? (
-                      <Badge variant="outline">Demo Sample</Badge>
-                    ) : null}
                   </div>
                 </div>
                 <CardDescription>
@@ -140,12 +137,12 @@ export default async function CentresPage() {
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <CpuIcon className="size-3.5" />
                   <span>
-                    {devices.length} registered device(s) (
+                    {devices.length} {t.centres.registeredDevicesCount} (
                     {
                       devices.filter((d) => d.calibration_status === "calibrated")
                         .length
                     }{" "}
-                    calibrated)
+                    {t.centres.calibratedCount})
                   </span>
                 </div>
               </CardContent>

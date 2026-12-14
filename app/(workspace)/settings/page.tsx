@@ -23,7 +23,7 @@ export default async function SettingsPage() {
           {t.admin.settingsTitle}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Manage interface language and view authenticated account details.
+          {t.admin.settingsSubtitle}
         </p>
       </div>
 
@@ -34,12 +34,12 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4 text-sm">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Role</span>
+            <span className="text-muted-foreground">{t.admin.roleLabel}</span>
             <Badge variant="secondary">{t.roles[session.profile.role]}</Badge>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
-              Language / ಭಾಷೆ
+              {t.admin.languageLabel}
             </span>
             <LanguageSwitcher locale={locale} />
           </div>
