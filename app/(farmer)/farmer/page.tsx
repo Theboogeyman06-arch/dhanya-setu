@@ -163,6 +163,12 @@ export default async function FarmerHomePage() {
           <TokenVerifyLookup
             placeholder={t.landing.tokenPlaceholder}
             submitLabel={t.landing.tokenSubmit}
+            scannerLabels={{
+              title: t.bags.scannerTitle,
+              hint: t.bags.scannerHint,
+              cameraError: t.bags.cameraError,
+              closeLabel: t.common.cancel,
+            }}
           />
         </CardContent>
       </Card>

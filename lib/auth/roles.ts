@@ -2,9 +2,25 @@ export type UserRole =
   | "farmer"
   | "operator"
   | "centre_manager"
-  | "buyer_admin"
-  | "auditor"
   | "platform_admin"
+
+export function normalizeRole(raw: string | null | undefined): UserRole {
+  if (raw === "farmer") return "farmer"
+  if (raw === "centre_manager" || raw === "buyer_admin") return "centre_manager"
+  if (raw === "platform_admin" || raw === "auditor") return "platform_admin"
+  return "operator"
+}
+
+export function getRoleLabel(
+  roles: Record<UserRole, string>,
+  raw: string | null | undefined
+): string {
+  if (!raw) return roles.operator
+  if (raw === "buyer_admin") return roles.centre_manager
+  if (raw === "auditor") return roles.platform_admin
+  if (raw in roles) return roles[raw as UserRole]
+  return raw
+}
 
 export type DemoAccountSpec = {
   role: UserRole
@@ -20,75 +36,61 @@ export type DemoAccountSpec = {
 }
 
 /**
- * Prototype demo credentials for Shark Tank live presentation.
- * Clearly labeled as demo accounts in the UI; authenticated through real Supabase Auth + RLS.
+ * Seeded account credentials mapped to the 4 core platform roles:
+ * farmer, operator (Centre Staff), centre_manager (Buyer Manager), platform_admin (Platform Admin).
  */
 export const DEMO_ACCOUNTS: DemoAccountSpec[] = [
   {
     role: "operator",
-    email: "operator@foodtrace.demo",
+    email: "operator@dhanya-setu.in",
     password: "DemoUser@2026!",
     fullName: "Ramesh Gowda",
-    labelEn: "Centre Operator",
-    labelKn: "ಕೇಂದ್ರ ನಿರ್ವಾಹಕರು",
-    descriptionEn: "Initiate transactions, record weights & moisture, issue QR receipts",
-    descriptionKn: "ವಹಿವಾಟು ಪ್ರಾರಂಭಿಸಿ, ತೂಕ ಮತ್ತು ತೇವಾಂಶ ದಾಖಲಿಸಿ, QR ರಶೀದಿ ನೀಡಿ",
+    labelEn: "Centre Staff",
+    labelKn: "ಕೇಂದ್ರ ಸಿಬ್ಬಂದಿ",
+    descriptionEn:
+      "Record weights, quality readings, payments, and QR receipts at buying centres",
+    descriptionKn:
+      "ಖರೀದಿ ಕೇಂದ್ರಗಳಲ್ಲಿ ತೂಕ, ಗುಣಮಟ್ಟ, ಪಾವತಿ ಮತ್ತು QR ರಶೀದಿಗಳನ್ನು ದಾಖಲಿಸಿ",
     orgCode: "ORG-KARNATAKA-GOV",
     centreCode: "CTR-MANDYA-01",
   },
   {
     role: "centre_manager",
-    email: "manager@foodtrace.demo",
+    email: "manager@dhanya-setu.in",
     password: "DemoUser@2026!",
     fullName: "Lakshmi Narayana",
-    labelEn: "Centre Manager",
-    labelKn: "ಕೇಂದ್ರ ವ್ಯವಸ್ಥಾಪಕರು",
-    descriptionEn: "Review disputes, approve formal adjustments, reconcile payments",
-    descriptionKn: "ವಿವಾದಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ತಿದ್ದುಪಡಿಗಳಿಗೆ ಅನುಮೋದನೆ ನೀಡಿ, ಪಾವತಿ ದೃಢೀಕರಿಸಿ",
+    labelEn: "Buyer Manager",
+    labelKn: "ಖರೀದಿದಾರ ವ್ಯವಸ್ಥಾಪಕರು",
+    descriptionEn:
+      "Review disputes, approve formal adjustments, confirm payments, and manage pricing rules",
+    descriptionKn:
+      "ವಿವಾದಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ತಿದ್ದುಪಡಿಗಳಿಗೆ ಅನುಮೋದನೆ ನೀಡಿ, ಪಾವತಿ ದೃಢೀಕರಿಸಿ ಮತ್ತು ದರ ನಿಯಮಗಳನ್ನು ನಿರ್ವಹಿಸಿ",
     orgCode: "ORG-KARNATAKA-GOV",
     centreCode: "CTR-MANDYA-01",
   },
   {
-    role: "buyer_admin",
-    email: "buyer@foodtrace.demo",
-    password: "DemoUser@2026!",
-    fullName: "Kaveri Agro Mills Admin",
-    labelEn: "Private Buyer Admin",
-    labelKn: "ಖಾಸಗಿ ಖರೀದಿದಾರ ನಿರ್ವಾಹಕರು",
-    descriptionEn: "Manage private mill procurement policies, centres, and settlements",
-    descriptionKn: "ಖಾಸಗಿ ಮಿಲ್ ಖರೀದಿ ನೀತಿಗಳು, ಕೇಂದ್ರಗಳು ಮತ್ತು ಪಾವತಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ",
-    orgCode: "ORG-KAVERI-MILLS",
-    centreCode: "CTR-MYSURU-01",
-  },
-  {
-    role: "auditor",
-    email: "auditor@foodtrace.demo",
-    password: "DemoUser@2026!",
-    fullName: "Dr. Kavitha Rao",
-    labelEn: "Independent Auditor",
-    labelKn: "ಸ್ವತಂತ್ರ ಲೆಕ್ಕಪರಿಶೋಧಕರು",
-    descriptionEn: "Read-only inspection of transactions, hash chain, and policy versions",
-    descriptionKn: "ವಹಿವಾಟು, ಹ್ಯಾಶ್ ಚೈನ್ ಮತ್ತು ನೀತಿ ಆವೃತ್ತಿಗಳ ಓದು-ಮಾತ್ರ ಪರಿಶೀಲನೆ",
-  },
-  {
     role: "platform_admin",
-    email: "admin@foodtrace.demo",
+    email: "admin@dhanya-setu.in",
     password: "DemoUser@2026!",
     fullName: "Platform Oversight Admin",
     labelEn: "Platform Admin",
     labelKn: "ವೇದಿಕೆ ನಿರ್ವಾಹಕರು",
-    descriptionEn: "Manage buyer onboarding and 5-dimension verification statuses",
-    descriptionKn: "ಖರೀದಿದಾರರ ನೋಂದಣಿ ಮತ್ತು 5-ಆಯಾಮದ ಪರಿಶೀಲನೆ ಸ್ಥಿತಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ",
+    descriptionEn:
+      "Oversee buyer verification, audit logs, and escalated grievances",
+    descriptionKn:
+      "ಖರೀದಿದಾರರ ಪರಿಶೀಲನೆ, ದಾಖಲೆ ಪರಿಶೀಲನೆ ಮತ್ತು ಮೇಲ್ಮಟ್ಟದ ದೂರುಗಳನ್ನು ನಿರ್ವಹಿಸಿ",
   },
   {
     role: "farmer",
-    email: "farmer@foodtrace.demo",
+    email: "farmer@dhanya-setu.in",
     password: "DemoUser@2026!",
     fullName: "Basavaraju M.",
-    labelEn: "Farmer (Account View)",
-    labelKn: "ರೈತರು (ಖಾತೆ ನೋಟ)",
-    descriptionEn: "View personal procurement records, acknowledge, or raise disputes",
-    descriptionKn: "ಸ್ವಂತ ಖರೀದಿ ದಾಖಲೆಗಳನ್ನು ನೋಡಿ, ದೃಢೀಕರಿಸಿ ಅಥವಾ ವಿವಾದ ಸಲ್ಲಿಸಿ",
+    labelEn: "Farmer",
+    labelKn: "ರೈತರು",
+    descriptionEn:
+      "View personal sales, confirm or dispute receipts, and raise grievances",
+    descriptionKn:
+      "ಸ್ವಂತ ಮಾರಾಟ ದಾಖಲೆಗಳನ್ನು ನೋಡಿ, ರಶೀದಿ ದೃಢೀಕರಿಸಿ ಅಥವಾ ದೂರು ಸಲ್ಲಿಸಿ",
   },
 ]
 
@@ -96,8 +98,6 @@ export function getDefaultRouteForRole(role: UserRole): string {
   switch (role) {
     case "platform_admin":
       return "/admin"
-    case "auditor":
-      return "/admin/audit"
     case "farmer":
       return "/farmer"
     default:

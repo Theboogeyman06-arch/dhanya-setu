@@ -4,6 +4,7 @@ import { CheckCircle2Icon, ClockIcon, ShieldCheckIcon, WheatIcon } from "lucide-
 
 import { LanguageSwitcher } from "@/components/shared/language-switcher"
 import { StatusBadge } from "@/components/shared/status-badge"
+import { getRoleLabel } from "@/lib/auth/roles"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -98,7 +99,6 @@ export default async function PublicGrievanceTrackPage({
         <div className="flex items-center gap-2">
           <WheatIcon className="size-5 text-primary" />
           <span className="font-semibold">{t.brand.name}</span>
-          <Badge variant="secondary">{t.brand.regionBadge}</Badge>
         </div>
         <div className="flex items-center gap-2">
           <LanguageSwitcher locale={locale} />
@@ -195,8 +195,7 @@ export default async function PublicGrievanceTrackPage({
               >
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <Badge variant="outline">
-                    {t.roles[m.author_role as keyof typeof t.roles] ??
-                      m.author_role}
+                    {getRoleLabel(t.roles, m.author_role)}
                   </Badge>
                   <span>
                     {new Date(m.created_at).toLocaleString("en-IN")}

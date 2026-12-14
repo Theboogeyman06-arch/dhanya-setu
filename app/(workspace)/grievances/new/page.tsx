@@ -9,12 +9,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function WorkspaceNewGrievancePage() {
   const [, { locale, t }, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])

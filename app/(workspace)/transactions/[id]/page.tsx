@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { getRoleLabel } from "@/lib/auth/roles"
 import { requireAuth } from "@/lib/auth/session"
 import { verifyTransactionHashChain } from "@/lib/engine/hash-chain"
 import { formatINR } from "@/lib/engine/money"
@@ -43,10 +44,11 @@ export default async function TransactionDetailPage({
     createClient(),
   ])
 
-  const { data: txn } = await supabase
-    .from("procurement_transactions")
-    .select(
-      `
+  const [{ data: txn }, { data: bagsData }] = await Promise.all([
+    supabase
+      .from("procurement_transactions")
+      .select(
+        `
       *,
       farmers ( id, farmer_code, full_name, village, taluk, district ),
       organizations ( name, name_kn, buyer_category ),
@@ -69,13 +71,29 @@ export default async function TransactionDetailPage({
       disputes ( *, dispute_evidence ( id ), dispute_resolutions ( approved_adjustment_paise ) ),
       payments ( * )
     `
-    )
-    .eq("id", id)
-    .maybeSingle()
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("transaction_bags")
+      .select("id, bag_code, sequence_no, gross_kg, tare_kg, net_kg, weighed_at")
+      .eq("transaction_id", id)
+      .order("sequence_no", { ascending: true }),
+  ])
 
   if (!txn) {
     notFound()
   }
+
+  const bags = (bagsData ?? []).map((b) => ({
+    id: b.id,
+    bag_code: b.bag_code,
+    sequence_no: Number(b.sequence_no),
+    gross_kg: b.gross_kg !== null ? Number(b.gross_kg) : null,
+    tare_kg: Number(b.tare_kg ?? 0),
+    net_kg: b.net_kg !== null ? Number(b.net_kg) : null,
+    weighed_at: b.weighed_at,
+  }))
 
   const farmer = txn.farmers as unknown as {
     id: string
@@ -239,22 +257,10 @@ export default async function TransactionDetailPage({
     })),
   })
 
-  const canOperate = ["operator", "centre_manager", "buyer_admin"].includes(
+  const canOperate = ["operator", "centre_manager"].includes(
     session.profile.role
   )
-  const canManage = ["centre_manager", "buyer_admin"].includes(
-    session.profile.role
-  )
-
-  const steps = [
-    { key: "initiated", label: t.transactions.step1 },
-    { key: "weighed", label: t.transactions.step2 },
-    { key: "assessed", label: t.transactions.step3 },
-    { key: "calculated", label: t.transactions.step4 },
-    { key: "acknowledged", label: t.transactions.step5 },
-  ]
-  const currentIdx = steps.findIndex((s) => s.key === txn.status)
-  const completedAll = txn.status === "finalized" || txn.status === "disputed"
+  const canManage = session.profile.role === "centre_manager"
 
   return (
     <div className="flex flex-col gap-6">
@@ -349,24 +355,6 @@ export default async function TransactionDetailPage({
               {formatINR(Number(pv.rate_per_quintal_paise))}/{t.common.quintals}
             </span>
           </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {steps.map((step, idx) => {
-              const reached = completedAll || idx <= currentIdx
-              return (
-                <div
-                  key={step.key}
-                  className={
-                    reached
-                      ? "rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-medium"
-                      : "rounded-lg border px-3 py-2 text-xs text-muted-foreground"
-                  }
-                >
-                  {idx + 1}. {step.label}
-                </div>
-              )
-            })}
-          </div>
         </CardContent>
       </Card>
 
@@ -385,6 +373,7 @@ export default async function TransactionDetailPage({
         farmerName={farmer?.full_name ?? "Farmer"}
         policyParams={pv.quality_parameters_json ?? []}
         ratePerQuintalPaise={Number(pv.rate_per_quintal_paise)}
+        bags={bags}
         activeWeight={activeWeight}
         activeQuality={activeQuality}
         deductions={activeDeductions}
@@ -426,6 +415,37 @@ export default async function TransactionDetailPage({
           reackWarning: t.transactions.reackWarning,
           savingLabel: t.common.saving,
           quintalsLabel: t.common.quintals,
+          step2Label: t.transactions.step2,
+          step3Label: t.transactions.step3,
+          step4Label: t.transactions.step4,
+          step5Label: t.transactions.step5,
+          previousLabel: t.common.previous,
+          nextLabel: t.common.next,
+          stepLabel: t.common.stepLabel,
+          ofLabel: t.common.ofLabel,
+          cancelLabel: t.common.cancel,
+          commonStatusCol: t.common.statusCol,
+          bagLabels: {
+            weighedProgress: t.bags.weighedProgress,
+            defaultTareLabel: t.bags.defaultTareLabel,
+            bagGrossLabel: t.bags.bagGrossLabel,
+            bagTareLabel: t.bags.bagTareLabel,
+            saveBagWeight: t.bags.saveBagWeight,
+            saveTotalFromBags: t.bags.saveTotalFromBags,
+            weighAllFirstNotice: t.bags.weighAllFirstNotice,
+            notWeighed: t.bags.notWeighed,
+            weighedBadge: t.bags.weighedBadge,
+            bagWeightsHeading: t.bags.bagWeightsHeading,
+            bagCol: t.bags.bagCol,
+            codeCol: t.bags.codeCol,
+            scanQrButton: t.bags.scanQrButton,
+            singleTagPlaceholder: t.bags.singleTagPlaceholder,
+            addTagButton: t.bags.addTagButton,
+            scannerTitle: t.bags.scannerTitle,
+            scannerHint: t.bags.scannerHint,
+            cameraError: t.bags.cameraError,
+            removeTagLabel: t.bags.removeTagLabel,
+          },
           ackMethods: [
             { value: "SIMULATED_OTP", label: t.transactions.ackMethodOtp },
             { value: "QR_ACK", label: t.transactions.ackMethodQr },
@@ -589,8 +609,7 @@ export default async function TransactionDetailPage({
                 </Badge>
                 <span className="font-medium">{ev.event_type}</span>
                 <Badge variant="secondary">
-                  {t.roles[ev.actor_role as keyof typeof t.roles] ??
-                    ev.actor_role}
+                  {getRoleLabel(t.roles, ev.actor_role)}
                 </Badge>
               </div>
               <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">

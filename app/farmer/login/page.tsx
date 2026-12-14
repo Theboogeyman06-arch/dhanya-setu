@@ -3,7 +3,6 @@ import { ArrowLeftIcon, WheatIcon } from "lucide-react"
 
 import { FarmerLoginForm } from "@/components/farmer/farmer-login-form"
 import { LanguageSwitcher } from "@/components/shared/language-switcher"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -45,7 +44,7 @@ export default async function FarmerLoginPage({
         <CardHeader>
           <div className="flex items-center gap-2">
             <WheatIcon className="size-5 text-primary" />
-            <Badge variant="secondary">{t.brand.regionBadge}</Badge>
+            <span className="text-sm font-semibold">{t.brand.name}</span>
           </div>
           <CardTitle className="text-2xl">{t.farmerPortal.loginTitle}</CardTitle>
           <CardDescription>{t.farmerPortal.loginSubtitle}</CardDescription>

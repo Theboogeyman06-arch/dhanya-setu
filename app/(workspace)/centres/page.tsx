@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Building2Icon, CpuIcon } from "lucide-react"
+import { Building2Icon, CpuIcon, QrCodeIcon } from "lucide-react"
 
 import { VerificationDimensionsGrid } from "@/components/shared/verification-dimensions"
 import { Badge } from "@/components/ui/badge"
@@ -18,13 +18,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function CentresPage() {
   const [, { locale, t }, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -60,11 +54,22 @@ export default async function CentresPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t.centres.title}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t.centres.subtitle}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {t.centres.title}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t.centres.subtitle}</p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          render={<Link href="/centres/bag-labels" />}
+          nativeButton={false}
+        >
+          <QrCodeIcon data-icon="inline-start" />
+          {t.bags.printStickersNav}
+        </Button>
       </div>
 
       <div className="grid gap-4">

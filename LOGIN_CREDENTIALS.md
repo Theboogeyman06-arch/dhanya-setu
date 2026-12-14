@@ -1,18 +1,16 @@
-# FoodTrace — Account Login & Verification Reference
+# Dhanya-setu — Account Login & Verification Reference
 
 > Use these seeded credentials for signing into the **Farmer Portal** (`/farmer/login`), the **Buyer / Operator / Admin Workspace** (`/login`), and for checking **Public QR Receipt & Grievance Trackers** (`/verify/[token]`, `/grievances/track/[token]`).
 
 ---
 
-## 1. Buyer, Operator, Manager, Auditor & Admin Accounts (`/login`)
+## 1. Staff, Buyer Manager & Admin Accounts (`/login`)
 
-| Role | Full Name | Email | Password | Organization / Centre |
+| Role | Full Name | Email | Password | Permissions |
 |---|---|---|---|---|
-| **Centre Operator** | Ramesh Gowda | `operator@foodtrace.demo` | `DemoUser@2026!` | Karnataka State Procurement Agency · Mandya APMC |
-| **Centre Manager** | Lakshmi Narayana | `manager@foodtrace.demo` | `DemoUser@2026!` | Karnataka State Procurement Agency · Mandya APMC |
-| **Private Buyer Admin** | Kaveri Agro Mills Admin | `buyer@foodtrace.demo` | `DemoUser@2026!` | Kaveri Agro Mills Pvt. Ltd. · Mysuru Gate |
-| **Independent Auditor** | Dr. Kavitha Rao | `auditor@foodtrace.demo` | `DemoUser@2026!` | Read-only platform-wide audit |
-| **Platform Admin** | Platform Oversight Admin | `admin@foodtrace.demo` | `DemoUser@2026!` | Platform verification & SLA oversight |
+| **Centre Staff** (`operator`) | Ramesh Gowda | `operator@dhanya-setu.in` | `DemoUser@2026!` | Create lots, record weights & quality, initiate payments, issue QR receipts |
+| **Buyer Manager** (`centre_manager`) | Lakshmi Narayana | `manager@dhanya-setu.in` | `DemoUser@2026!` | Manages Govt & Private buyer centres; reviews disputes, approves adjustments, confirms payments, edits pricing rules |
+| **Platform Admin** (`platform_admin`) | Platform Oversight Admin | `admin@dhanya-setu.in` | `DemoUser@2026!` | Buyer verification, tamper-check audit oversight, escalated grievances |
 
 ---
 
@@ -22,7 +20,7 @@ Farmers can sign in using **either** their **Password** or **6-Digit OTP** at `/
 
 | Farmer Name | Farmer Code | Mobile Number | Email (also works with Password) | Password |
 |---|---|---|---|---|
-| **Basavaraju M.** | `FRM-MDY-1001` | `9876544321` | `farmer@foodtrace.demo` | `DemoUser@2026!` |
+| **Basavaraju M.** | `FRM-MDY-1001` | `9876544321` | `farmer@dhanya-setu.in` | `DemoUser@2026!` |
 | **Savithramma K.** | `FRM-MYS-1002` | `9876547845` | *(auto-provisioned on first OTP login; password optional)* | — |
 | **Puttaraju S.** | `FRM-MDY-1003` | `9876549103` | *(auto-provisioned on first OTP login; password optional)* | — |
 

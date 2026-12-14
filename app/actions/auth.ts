@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import {
   DEMO_ACCOUNTS,
   getDefaultRouteForRole,
-  type UserRole,
+  normalizeRole,
 } from "@/lib/auth/roles"
 import { createClient } from "@/lib/supabase/server"
 import { LoginSchema } from "@/lib/validators/auth"
@@ -38,7 +38,7 @@ async function resolvePostLoginPath(
     .eq("id", user.id)
     .maybeSingle()
 
-  const role = (profile?.role as UserRole | undefined) ?? "operator"
+  const role = normalizeRole(profile?.role)
   return getDefaultRouteForRole(role)
 }
 

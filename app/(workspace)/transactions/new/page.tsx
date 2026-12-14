@@ -17,7 +17,7 @@ export default async function NewTransactionPage({
   searchParams: Promise<{ farmerId?: string }>
 }) {
   const [, { locale, t }, params, supabase] = await Promise.all([
-    requireRole(["operator", "centre_manager", "buyer_admin"]),
+    requireRole(["operator", "centre_manager"]),
     getServerI18n(),
     searchParams,
     createClient(),
@@ -157,11 +157,38 @@ export default async function NewTransactionPage({
           selectPolicy: t.transactions.selectPolicy,
           step1SetupTitle: t.transactions.step1SetupTitle,
           step1SetupDesc: t.transactions.step1SetupDesc,
+          wizardStepFarmer: t.transactions.wizardStepFarmer,
+          wizardStepBags: t.transactions.wizardStepBags,
+          wizardStepCentreCrop: t.transactions.wizardStepCentreCrop,
+          wizardStepRule: t.transactions.wizardStepRule,
           pinnedRulePreview: t.transactions.pinnedRulePreview,
           createAndContinue: t.transactions.createAndContinue,
           initiating: t.transactions.initiating,
+          previousLabel: t.common.previous,
+          nextLabel: t.common.next,
+          stepLabel: t.common.stepLabel,
+          ofLabel: t.common.ofLabel,
           quintalsLabel: t.common.quintals,
           noPolicyAlert: t.transactions.emptyBody,
+          closeLabel: t.common.cancel,
+          bagLabels: {
+            gateDesc: t.bags.gateDesc,
+            scanQrButton: t.bags.scanQrButton,
+            singleTagLabel: t.bags.singleTagLabel,
+            singleTagPlaceholder: t.bags.singleTagPlaceholder,
+            addTagButton: t.bags.addTagButton,
+            rollRangeTitle: t.bags.rollRangeTitle,
+            rollStartLabel: t.bags.rollStartLabel,
+            rollCountLabel: t.bags.rollCountLabel,
+            addRollButton: t.bags.addRollButton,
+            taggedCountLabel: t.bags.taggedCountLabel,
+            atLeastOneBag: t.bags.atLeastOneBag,
+            duplicateTagError: t.bags.duplicateTagError,
+            scannerTitle: t.bags.scannerTitle,
+            scannerHint: t.bags.scannerHint,
+            cameraError: t.bags.cameraError,
+            removeTagLabel: t.bags.removeTagLabel,
+          },
         }}
       />
     </div>

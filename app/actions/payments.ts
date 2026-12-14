@@ -24,7 +24,6 @@ export async function initiatePaymentAction(
   const session = await requireRole([
     "operator",
     "centre_manager",
-    "buyer_admin",
   ])
 
   const parsed = RecordPaymentSchema.safeParse({
@@ -102,7 +101,7 @@ export async function reconcilePaymentAction(
   _prev: PaymentActionState | undefined,
   formData: FormData
 ): Promise<PaymentActionState> {
-  const session = await requireRole(["centre_manager", "buyer_admin"])
+  const session = await requireRole(["centre_manager"])
 
   const parsed = ReconcilePaymentSchema.safeParse({
     paymentId: formData.get("paymentId"),

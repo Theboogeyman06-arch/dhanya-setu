@@ -27,13 +27,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function PaymentsPage() {
   const [session, { t }, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -46,9 +40,7 @@ export default async function PaymentsPage() {
     .order("initiated_at", { ascending: false })
 
   const rows = payments ?? []
-  const canManage = ["centre_manager", "buyer_admin"].includes(
-    session.profile.role
-  )
+  const canManage = session.profile.role === "centre_manager"
 
   const completedTotal = rows
     .filter((r) => r.status === "completed")

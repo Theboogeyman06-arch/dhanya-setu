@@ -133,12 +133,19 @@ export async function requestFarmerOtpAction(
   }
 
   if (!farmer.profile_id) {
-    const syntheticEmail = `${farmer.farmer_code.toLowerCase()}@farmer.foodtrace.local`
+    const syntheticEmail = `${farmer.farmer_code.toLowerCase()}@farmer.dhanya-setu.in`
+    const legacySyntheticEmail = `${farmer.farmer_code.toLowerCase()}@farmer.foodtrace.local`
     const { data: existingUsers } = await admin.auth.admin.listUsers()
     const existing = existingUsers?.users.find(
-      (u) => u.email === syntheticEmail
+      (u) => u.email === syntheticEmail || u.email === legacySyntheticEmail
     )
     let profileId = existing?.id
+    if (existing && existing.email === legacySyntheticEmail) {
+      await admin.auth.admin.updateUserById(existing.id, {
+        email: syntheticEmail,
+        email_confirm: true,
+      })
+    }
     if (!profileId) {
       const { data: created, error: createErr } =
         await admin.auth.admin.createUser({

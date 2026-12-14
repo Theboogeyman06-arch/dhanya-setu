@@ -19,13 +19,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function DisputesPage() {
   const [session, { locale, t }, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -37,9 +31,7 @@ export default async function DisputesPage() {
     )
     .order("created_at", { ascending: false })
 
-  const canManage = ["centre_manager", "buyer_admin"].includes(
-    session.profile.role
-  )
+  const canManage = session.profile.role === "centre_manager"
 
   return (
     <div className="flex flex-col gap-6">

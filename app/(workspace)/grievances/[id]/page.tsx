@@ -17,13 +17,7 @@ export default async function WorkspaceGrievanceDetailPage({
 }) {
   const [{ id }, session, { locale, t }, supabase] = await Promise.all([
     params,
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -96,14 +90,13 @@ export default async function WorkspaceGrievanceDetailPage({
 
   const canTriage =
     session.profile.role === "platform_admin" ||
-    (["centre_manager", "buyer_admin"].includes(session.profile.role) &&
+    (session.profile.role === "centre_manager" &&
       !(g.category === "staff_conduct" && Number(g.escalation_level) >= 2))
 
   const isReporter = g.reporter_profile_id === session.userId
   const allowInternalNotes = [
     "operator",
     "centre_manager",
-    "buyer_admin",
     "platform_admin",
   ].includes(session.profile.role)
 
@@ -193,7 +186,11 @@ export default async function WorkspaceGrievanceDetailPage({
             { value: "resolved", label: t.statuses.resolved },
             { value: "closed", label: t.statuses.closed },
           ],
-          roleLabels: t.roles,
+          roleLabels: {
+            ...t.roles,
+            buyer_admin: t.roles.centre_manager,
+            auditor: t.roles.platform_admin,
+          },
         }}
       />
     </div>

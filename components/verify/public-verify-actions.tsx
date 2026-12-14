@@ -41,6 +41,8 @@ export function PublicVerifyActions({
     ackTitle: string
     ackNotice: string
     ackButton: string
+    ackSavedMessage: string
+    disputeSavedMessage: string
     recordedTitle: string
     savingLabel: string
     submittingLabel: string
@@ -86,7 +88,7 @@ export function PublicVerifyActions({
           <Alert>
             <CheckCircle2Icon />
             <AlertTitle>{labels.recordedTitle}</AlertTitle>
-            <AlertDescription>{ackState.successMessage}</AlertDescription>
+            <AlertDescription>{labels.ackSavedMessage}</AlertDescription>
           </Alert>
         ) : null}
 
@@ -130,7 +132,7 @@ export function PublicVerifyActions({
           {dispState?.successMessage ? (
             <Alert>
               <CheckCircle2Icon />
-              <AlertDescription>{dispState.successMessage}</AlertDescription>
+              <AlertDescription>{labels.disputeSavedMessage}</AlertDescription>
             </Alert>
           ) : null}
 

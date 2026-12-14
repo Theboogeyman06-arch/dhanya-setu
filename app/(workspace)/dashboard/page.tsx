@@ -170,9 +170,7 @@ export default async function DashboardPage({
             {session.profile.full_name} · {t.roles[session.profile.role]}
           </p>
         </div>
-        {["operator", "centre_manager", "buyer_admin"].includes(
-          session.profile.role
-        ) ? (
+        {["operator", "centre_manager"].includes(session.profile.role) ? (
           <Button render={<Link href="/transactions/new" />} nativeButton={false}>
             <PlusCircleIcon data-icon="inline-start" />
             {t.transactions.newButton}

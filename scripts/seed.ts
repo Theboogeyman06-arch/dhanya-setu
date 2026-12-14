@@ -66,11 +66,30 @@ async function seedAuthUsers() {
   const userIdsByRole = new Map<string, string>()
 
   for (const account of DEMO_ACCOUNTS) {
+    const legacyEmail = account.email.replace("@dhanya-setu.in", "@foodtrace.demo")
     const existing = existingList.users.find((u) => u.email === account.email)
+    const legacyUser = !existing
+      ? existingList.users.find((u) => u.email === legacyEmail)
+      : undefined
     let userId: string
 
     if (existing) {
       userId = existing.id
+    } else if (legacyUser) {
+      const { error: migrateErr } = await supabase.auth.admin.updateUserById(
+        legacyUser.id,
+        {
+          email: account.email,
+          email_confirm: true,
+          password: account.password,
+          user_metadata: {
+            full_name: account.fullName,
+            role: account.role,
+          },
+        }
+      )
+      if (migrateErr) throw migrateErr
+      userId = legacyUser.id
     } else {
       const { data: created, error: createErr } =
         await supabase.auth.admin.createUser({
@@ -111,7 +130,6 @@ async function main() {
   const userIds = await seedAuthUsers()
   const operatorId = userIds.get("operator")!
   const managerId = userIds.get("centre_manager")!
-  const buyerAdminId = userIds.get("buyer_admin")!
   const farmerProfileId = userIds.get("farmer")!
 
   console.log("Seeding Organizations, Centres, and Devices...")
@@ -168,10 +186,10 @@ async function main() {
       },
       {
         organization_id: pvtOrg.id,
-        profile_id: buyerAdminId,
-        org_role: "buyer_admin",
+        profile_id: managerId,
+        org_role: "centre_manager",
       },
-      // Allow demo operator to also demonstrate private mill transactions
+      // Allow centre staff to also operate private mill transactions
       {
         organization_id: pvtOrg.id,
         profile_id: operatorId,
@@ -204,7 +222,7 @@ async function main() {
           district: "Mysuru",
           taluk: "Nanjangud",
           address: "Industrial Estate Phase II, Nanjangud Road, Mysuru 571301",
-          manager_profile_id: buyerAdminId,
+          manager_profile_id: managerId,
           operational_status: "verified",
         },
       ],
@@ -230,7 +248,7 @@ async function main() {
       },
       {
         centre_id: mysuruCentre.id,
-        profile_id: buyerAdminId,
+        profile_id: managerId,
         centre_role: "centre_manager",
       },
     ],
@@ -502,7 +520,7 @@ async function main() {
           bonus_rules_json: maizeBonuses,
           notes_en: "Private commercial contract policy with dry-grain bonus",
           notes_kn: "ಒಣ ಕಾಳು ಬೋನಸ್ ಸಹಿತ ಖಾಸಗಿ ವಾಣಿಜ್ಯ ನೀತಿ",
-          published_by: buyerAdminId,
+          published_by: managerId,
         },
         {
           policy_id: ragiPolicy.id,
@@ -998,6 +1016,69 @@ async function main() {
   // Unused variable guard if needed later
   void ragiVariety
 
+  // Seed Bag QR Tags & Per-Bag Weights if transaction_bags table exists
+  const { error: bagTableCheckErr } = await supabase
+    .from("transaction_bags")
+    .select("id")
+    .limit(1)
+  if (!bagTableCheckErr) {
+    console.log("Seeding Bag QR Tags & Per-Bag Weights...")
+    const bagSeedPlans = [
+      {
+        txnCode: "FT-2026-1001",
+        prefix: "BAG-10",
+        bagCount: 10,
+        grossEachKg: 510,
+        tareEachKg: 10,
+        netEachKg: 500,
+      },
+      {
+        txnCode: "FT-2026-1002",
+        prefix: "BAG-20",
+        bagCount: 10,
+        grossEachKg: 1020,
+        tareEachKg: 20,
+        netEachKg: 1000,
+      },
+      {
+        txnCode: "FT-2026-1003",
+        prefix: "BAG-30",
+        bagCount: 8,
+        grossEachKg: 510,
+        tareEachKg: 10,
+        netEachKg: 500,
+      },
+    ]
+
+    for (const plan of bagSeedPlans) {
+      const { data: txnRow } = await supabase
+        .from("procurement_transactions")
+        .select("id")
+        .eq("transaction_code", plan.txnCode)
+        .maybeSingle()
+      if (!txnRow) continue
+
+      const { count: existingCount } = await supabase
+        .from("transaction_bags")
+        .select("id", { count: "exact", head: true })
+        .eq("transaction_id", txnRow.id)
+      if ((existingCount ?? 0) > 0) continue
+
+      const bagRows = Array.from({ length: plan.bagCount }, (_, idx) => ({
+        transaction_id: txnRow.id,
+        bag_code: `${plan.prefix}${String(idx + 1).padStart(2, "0")}`,
+        sequence_no: idx + 1,
+        gross_kg: plan.grossEachKg,
+        tare_kg: plan.tareEachKg,
+        net_kg: plan.netEachKg,
+        weighed_at: new Date().toISOString(),
+        weighed_by: operatorId,
+        tagged_by: operatorId,
+      }))
+      await supabase.from("transaction_bags").insert(bagRows)
+    }
+  }
+
   // Seed Grievances if table exists
   const { error: grvCheckErr } = await supabase
     .from("grievances")
@@ -1028,8 +1109,8 @@ async function main() {
       {
         grievanceCode: "GRV-2026-4002",
         trackingToken: "track-grv-buyer-4002",
-        reporterType: "buyer_admin",
-        reporterProfileId: buyerAdminId,
+        reporterType: "centre_manager",
+        reporterProfileId: managerId,
         farmerId: null,
         orgId: pvtOrg.id,
         centreId: mysuruCentre.id,

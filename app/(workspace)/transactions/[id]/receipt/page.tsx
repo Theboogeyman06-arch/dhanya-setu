@@ -7,7 +7,6 @@ import QRCode from "qrcode"
 import { LanguageSwitcher } from "@/components/shared/language-switcher"
 import type { ProvenanceType } from "@/components/shared/provenance-badge"
 import { PrintReceiptButton } from "@/components/transactions/print-receipt-button"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { requireAuth } from "@/lib/auth/session"
@@ -29,10 +28,11 @@ export default async function TransactionReceiptPage({
     headers(),
   ])
 
-  const { data: txn } = await supabase
-    .from("procurement_transactions")
-    .select(
-      `
+  const [{ data: txn }, { data: bagsData }] = await Promise.all([
+    supabase
+      .from("procurement_transactions")
+      .select(
+        `
       *,
       farmers ( farmer_code, full_name, village, taluk, district ),
       organizations ( name, name_kn, buyer_category ),
@@ -50,13 +50,21 @@ export default async function TransactionReceiptPage({
       farmer_acknowledgements ( * ),
       payments ( status, amount_paise )
     `
-    )
-    .eq("id", id)
-    .maybeSingle()
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("transaction_bags")
+      .select("bag_code, sequence_no, gross_kg, tare_kg, net_kg")
+      .eq("transaction_id", id)
+      .order("sequence_no", { ascending: true }),
+  ])
 
   if (!txn) {
     notFound()
   }
+
+  const bags = bagsData ?? []
 
   const host = reqHeaders.get("x-forwarded-host") ?? reqHeaders.get("host") ?? "localhost:3000"
   const proto = reqHeaders.get("x-forwarded-proto") ?? "http"
@@ -176,7 +184,6 @@ export default async function TransactionReceiptPage({
             <div className="flex items-center gap-2">
               <WheatIcon className="size-5" />
               <span className="text-lg font-bold">{t.brand.name}</span>
-              <Badge variant="outline">{t.brand.regionBadge}</Badge>
             </div>
             <h1 className="text-base font-semibold">
               {t.transparency.receiptTitle}
@@ -287,6 +294,31 @@ export default async function TransactionReceiptPage({
                 {formatWeightDisplay(Number(activeWeight.net_kg)).kgText} (
                 {formatWeightDisplay(Number(activeWeight.net_kg)).quintalsText})
               </div>
+            </div>
+          </div>
+        ) : null}
+
+        {bags.length > 0 ? (
+          <div className="flex flex-col gap-1.5 text-xs">
+            <div className="font-semibold text-neutral-600">
+              {t.bags.bagWeightsHeading} ({bags.length})
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {bags.map((bag) => (
+                <div
+                  key={bag.bag_code}
+                  className="flex justify-between rounded border px-2 py-1 font-mono text-[11px]"
+                >
+                  <span>
+                    #{bag.sequence_no} {bag.bag_code}
+                  </span>
+                  <span>
+                    {bag.net_kg !== null
+                      ? `${bag.net_kg}${t.common.kilograms}`
+                      : "—"}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         ) : null}

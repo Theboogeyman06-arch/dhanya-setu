@@ -2,26 +2,35 @@
 
 import { useActionState, useState } from "react"
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   CalculatorIcon,
   CheckCircle2Icon,
   LockIcon,
+  PlusIcon,
   ScaleIcon,
   ShieldCheckIcon,
+  Trash2Icon,
   WheatIcon,
 } from "lucide-react"
 
 import {
   acknowledgeTransactionAction,
+  addTransactionBagAction,
+  commitBagWeightsAction,
   finalizeTransactionAction,
   generateCalculationAction,
+  recordBagWeightAction,
   recordQualityAction,
   recordWeightAction,
+  removeTransactionBagAction,
   type TransactionActionState,
 } from "@/app/actions/transactions"
 import {
   ProvenanceBadge,
   type ProvenanceType,
 } from "@/components/shared/provenance-badge"
+import { QrScannerDialog } from "@/components/shared/qr-scanner-dialog"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -51,6 +60,15 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { aggregateBagWeights, normalizeBagCode } from "@/lib/engine/bags"
 import { formatINR } from "@/lib/engine/money"
 import type { QualityParameterDefinition } from "@/lib/engine/policy-calculator"
 import { formatWeightDisplay } from "@/lib/engine/weight"
@@ -63,6 +81,7 @@ export function TransactionWorkflow({
   farmerName,
   policyParams,
   ratePerQuintalPaise,
+  bags,
   activeWeight,
   activeQuality,
   deductions,
@@ -83,6 +102,15 @@ export function TransactionWorkflow({
   farmerName: string
   policyParams: QualityParameterDefinition[]
   ratePerQuintalPaise: number
+  bags: Array<{
+    id: string
+    bag_code: string
+    sequence_no: number
+    gross_kg: number | null
+    tare_kg: number
+    net_kg: number | null
+    weighed_at: string | null
+  }>
   activeWeight: {
     gross_kg: number
     tare_kg: number
@@ -154,6 +182,37 @@ export function TransactionWorkflow({
     reackWarning: string
     savingLabel: string
     quintalsLabel: string
+    step2Label: string
+    step3Label: string
+    step4Label: string
+    step5Label: string
+    previousLabel: string
+    nextLabel: string
+    stepLabel: string
+    ofLabel: string
+    cancelLabel: string
+    commonStatusCol: string
+    bagLabels: {
+      weighedProgress: string
+      defaultTareLabel: string
+      bagGrossLabel: string
+      bagTareLabel: string
+      saveBagWeight: string
+      saveTotalFromBags: string
+      weighAllFirstNotice: string
+      notWeighed: string
+      weighedBadge: string
+      bagWeightsHeading: string
+      bagCol: string
+      codeCol: string
+      scanQrButton: string
+      singleTagPlaceholder: string
+      addTagButton: string
+      scannerTitle: string
+      scannerHint: string
+      cameraError: string
+      removeTagLabel: string
+    }
     ackMethods: Array<{ value: string; label: string }>
     statusLabels: Record<string, string>
     provenanceLabels: Record<ProvenanceType, string>
@@ -163,6 +222,22 @@ export function TransactionWorkflow({
     transaction.status === "finalized" || transaction.status === "disputed"
   const editable = canOperate && !isLocked
 
+  const initialStep =
+    transaction.status === "initiated"
+      ? 0
+      : transaction.status === "weighed"
+        ? 1
+        : transaction.status === "assessed"
+          ? 2
+          : 3
+
+  const [activeStep, setActiveStep] = useState<number>(initialStep)
+  const [selectedBagId, setSelectedBagId] = useState<string>("")
+  const [defaultTare, setDefaultTare] = useState<string>("0.5")
+  const [bagGrossInput, setBagGrossInput] = useState<string>("")
+  const [bagTareInput, setBagTareInput] = useState<string>("")
+  const [addBagInput, setAddBagInput] = useState<string>("")
+  const [bagScanNotice, setBagScanNotice] = useState<string | null>(null)
   const [grossInput, setGrossInput] = useState<string>(
     activeWeight ? String(activeWeight.gross_kg) : ""
   )
@@ -174,12 +249,56 @@ export function TransactionWorkflow({
   const [weightState, weightAction, weightPending] = useActionState<
     TransactionActionState | undefined,
     FormData
-  >(recordWeightAction, undefined)
+  >(async (prev, formData) => {
+    const res = await recordWeightAction(prev, formData)
+    if (res?.success) setActiveStep(1)
+    return res
+  }, undefined)
+
+  const [bagWeightState, bagWeightAction, bagWeightPending] = useActionState<
+    TransactionActionState | undefined,
+    FormData
+  >(async (prev, formData) => {
+    const res = await recordBagWeightAction(prev, formData)
+    if (res?.success) {
+      setSelectedBagId("")
+      setBagGrossInput("")
+      setBagTareInput("")
+    }
+    return res
+  }, undefined)
+
+  const [commitBagsState, commitBagsAction, commitBagsPending] = useActionState<
+    TransactionActionState | undefined,
+    FormData
+  >(async (prev, formData) => {
+    const res = await commitBagWeightsAction(prev, formData)
+    if (res?.success) setActiveStep(1)
+    return res
+  }, undefined)
+
+  const [addBagState, addBagAction, addBagPending] = useActionState<
+    TransactionActionState | undefined,
+    FormData
+  >(async (prev, formData) => {
+    const res = await addTransactionBagAction(prev, formData)
+    if (res?.success) setAddBagInput("")
+    return res
+  }, undefined)
+
+  const [removeBagState, removeBagAction, removeBagPending] = useActionState<
+    TransactionActionState | undefined,
+    FormData
+  >(removeTransactionBagAction, undefined)
 
   const [qualityState, qualityAction, qualityPending] = useActionState<
     TransactionActionState | undefined,
     FormData
-  >(recordQualityAction, undefined)
+  >(async (prev, formData) => {
+    const res = await recordQualityAction(prev, formData)
+    if (res?.success) setActiveStep(2)
+    return res
+  }, undefined)
 
   const [calcState, calcAction, calcPending] = useActionState<
     TransactionActionState | undefined,
@@ -209,8 +328,58 @@ export function TransactionWorkflow({
     ? formatWeightDisplay(Number(activeWeight.net_kg))
     : null
 
+  const hasBags = bags.length > 0
+  const bagSummary = aggregateBagWeights(bags)
+  const selectedBag =
+    bags.find((b) => b.id === selectedBagId) ??
+    bags.find((b) => b.gross_kg === null) ??
+    bags[0] ??
+    null
+
+  function selectBagForWeighing(bag: (typeof bags)[number]) {
+    setSelectedBagId(bag.id)
+    setBagGrossInput(bag.gross_kg !== null ? String(bag.gross_kg) : "")
+    setBagTareInput(
+      bag.tare_kg > 0 ? String(bag.tare_kg) : defaultTare || "0"
+    )
+    setBagScanNotice(null)
+  }
+
+  function handleCameraScanInWeight(decoded: string) {
+    const code = normalizeBagCode(decoded)
+    if (!code) return
+    const matched = bags.find((b) => b.bag_code === code)
+    if (matched) {
+      selectBagForWeighing(matched)
+    } else {
+      setAddBagInput(code)
+      setBagScanNotice(code)
+    }
+  }
+
+  const hasWeight = Boolean(activeWeight)
+  const hasQuality = activeQuality.length > 0
+  const hasCalculation =
+    Number(transaction.net_payable_paise) > 0 ||
+    ["calculated", "acknowledged", "finalized", "disputed"].includes(
+      transaction.status
+    )
+
+  const stepDone = [hasWeight, hasQuality, hasCalculation, isLocked]
+  const stepTitles = [
+    labels.step2Label,
+    labels.step3Label,
+    labels.step4Label,
+    labels.step5Label,
+  ]
+
+  const canGoNext =
+    (activeStep === 0 && hasWeight) ||
+    (activeStep === 1 && hasQuality) ||
+    (activeStep === 2 && hasCalculation)
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {transaction.requires_reacknowledgement ? (
         <Alert variant="destructive">
           <AlertTitle>{labels.reackTitle}</AlertTitle>
@@ -218,8 +387,44 @@ export function TransactionWorkflow({
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Step 2: Weighing */}
+      {/* Step selector bar */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stepTitles.map((title, idx) => {
+          const isCurrent = idx === activeStep
+          const done = stepDone[idx]
+          const stepLockedUntilWeighed =
+            idx > 0 && !hasWeight && !isLocked
+          return (
+            <button
+              key={title}
+              type="button"
+              disabled={stepLockedUntilWeighed}
+              onClick={() => {
+                if (!stepLockedUntilWeighed) setActiveStep(idx)
+              }}
+              className={
+                isCurrent
+                  ? "flex items-center gap-2 rounded-lg border-2 border-primary bg-primary/10 px-3 py-2.5 text-left text-xs font-semibold text-primary transition-colors"
+                  : done
+                    ? "flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5 text-left text-xs font-medium text-foreground transition-colors"
+                    : "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-xs text-muted-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              }
+            >
+              {done ? (
+                <CheckCircle2Icon className="size-3.5 shrink-0 text-primary" />
+              ) : (
+                <span className="flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold">
+                  {idx + 1}
+                </span>
+              )}
+              <span className="truncate">{title}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Step 1 Panel: Weighing */}
+      {activeStep === 0 ? (
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
@@ -227,26 +432,357 @@ export function TransactionWorkflow({
                 <ScaleIcon className="size-4 text-primary" />
                 {labels.step2Title}
               </CardTitle>
-              {activeWeight ? (
-                <ProvenanceBadge
-                  provenance={activeWeight.provenance}
-                  label={labels.provenanceLabels[activeWeight.provenance]}
-                />
-              ) : (
-                <Badge variant="outline">{labels.pendingEntry}</Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {activeWeight ? (
+                  <ProvenanceBadge
+                    provenance={activeWeight.provenance}
+                    label={labels.provenanceLabels[activeWeight.provenance]}
+                  />
+                ) : (
+                  <Badge variant="outline">{labels.pendingEntry}</Badge>
+                )}
+                <Badge variant="outline" className="font-mono text-xs">
+                  {labels.stepLabel} 1 {labels.ofLabel} 4
+                </Badge>
+              </div>
             </div>
             <CardDescription>{labels.step2Desc}</CardDescription>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-4">
-            {weightState?.error ? (
+          <CardContent className="flex flex-col gap-5">
+            {weightState?.error ||
+            bagWeightState?.error ||
+            commitBagsState?.error ||
+            addBagState?.error ||
+            removeBagState?.error ? (
               <Alert variant="destructive">
-                <AlertDescription>{weightState.error}</AlertDescription>
+                <AlertDescription>
+                  {weightState?.error ??
+                    bagWeightState?.error ??
+                    commitBagsState?.error ??
+                    addBagState?.error ??
+                    removeBagState?.error}
+                </AlertDescription>
               </Alert>
             ) : null}
 
-            {editable ? (
+            {hasBags ? (
+              <div className="flex flex-col gap-5">
+                {/* Bag Progress & Running Sum */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant={bagSummary.allWeighed ? "default" : "secondary"}
+                      className="font-mono"
+                    >
+                      {bagSummary.weighedCount} / {bagSummary.totalBags}{" "}
+                      {labels.bagLabels.weighedProgress}
+                    </Badge>
+                    {!bagSummary.allWeighed ? (
+                      <span className="text-xs text-muted-foreground">
+                        {labels.bagLabels.weighAllFirstNotice}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-4 font-mono text-xs tabular-nums">
+                    <span>
+                      {labels.grossWeightKg}:{" "}
+                      <strong>
+                        {formatWeightDisplay(bagSummary.grossKg).kgText}
+                      </strong>
+                    </span>
+                    <span>
+                      {labels.tareWeightKg}:{" "}
+                      <strong>
+                        {formatWeightDisplay(bagSummary.tareKg).kgText}
+                      </strong>
+                    </span>
+                    <span className="text-primary">
+                      {labels.netWeightKg}:{" "}
+                      <strong>
+                        {formatWeightDisplay(bagSummary.netKg).kgText}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Per-bag Weighing Entry */}
+                {editable && selectedBag ? (
+                  <div className="flex flex-col gap-4 rounded-lg border p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="font-mono">
+                          #{selectedBag.sequence_no}
+                        </Badge>
+                        <span className="font-mono text-sm font-semibold">
+                          {selectedBag.bag_code}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <label
+                            htmlFor="defaultTareInput"
+                            className="text-xs text-muted-foreground"
+                          >
+                            {labels.bagLabels.defaultTareLabel}
+                          </label>
+                          <Input
+                            id="defaultTareInput"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={defaultTare}
+                            onChange={(e) => setDefaultTare(e.target.value)}
+                            className="h-8 w-20 font-mono text-xs"
+                          />
+                        </div>
+                        <QrScannerDialog
+                          triggerLabel={labels.bagLabels.scanQrButton}
+                          title={labels.bagLabels.scannerTitle}
+                          hint={labels.bagLabels.scannerHint}
+                          cameraErrorLabel={labels.bagLabels.cameraError}
+                          closeLabel={labels.cancelLabel}
+                          onScanned={handleCameraScanInWeight}
+                        />
+                      </div>
+                    </div>
+
+                    {bagScanNotice ? (
+                      <Alert>
+                        <AlertDescription className="font-mono text-xs">
+                          {bagScanNotice}
+                        </AlertDescription>
+                      </Alert>
+                    ) : null}
+
+                    <form
+                      action={bagWeightAction}
+                      className="grid items-end gap-3 sm:grid-cols-3"
+                    >
+                      <input
+                        type="hidden"
+                        name="transactionId"
+                        value={transaction.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="bagId"
+                        value={selectedBag.id}
+                      />
+                      <Field>
+                        <FieldLabel htmlFor="bagGrossInput">
+                          {labels.bagLabels.bagGrossLabel}
+                        </FieldLabel>
+                        <Input
+                          id="bagGrossInput"
+                          name="grossKg"
+                          type="number"
+                          step="0.001"
+                          min="0.001"
+                          value={bagGrossInput}
+                          onChange={(e) => setBagGrossInput(e.target.value)}
+                          placeholder="50.5"
+                          required
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="bagTareInput">
+                          {labels.bagLabels.bagTareLabel}
+                        </FieldLabel>
+                        <Input
+                          id="bagTareInput"
+                          name="tareKg"
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          value={
+                            bagTareInput ||
+                            (selectedBag.tare_kg > 0
+                              ? String(selectedBag.tare_kg)
+                              : defaultTare)
+                          }
+                          onChange={(e) => setBagTareInput(e.target.value)}
+                          required
+                        />
+                      </Field>
+                      <Button type="submit" disabled={bagWeightPending}>
+                        {bagWeightPending ? (
+                          <>
+                            <Spinner data-icon="inline-start" />
+                            {labels.savingLabel}
+                          </>
+                        ) : (
+                          labels.bagLabels.saveBagWeight
+                        )}
+                      </Button>
+                    </form>
+                  </div>
+                ) : null}
+
+                {/* Tagged Bags Table */}
+                <div className="rounded-lg border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{labels.bagLabels.bagCol}</TableHead>
+                        <TableHead>{labels.bagLabels.codeCol}</TableHead>
+                        <TableHead className="text-right">
+                          {labels.bagLabels.bagGrossLabel}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {labels.bagLabels.bagTareLabel}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {labels.netWeightKg}
+                        </TableHead>
+                        <TableHead>{labels.commonStatusCol}</TableHead>
+                        {editable ? <TableHead className="text-right" /> : null}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bags.map((bag) => {
+                        const isSelected = selectedBag?.id === bag.id
+                        const weighed = bag.gross_kg !== null
+                        return (
+                          <TableRow
+                            key={bag.id}
+                            onClick={() => {
+                              if (editable) selectBagForWeighing(bag)
+                            }}
+                            className={
+                              editable
+                                ? isSelected
+                                  ? "cursor-pointer bg-primary/5"
+                                  : "cursor-pointer hover:bg-muted/40"
+                                : undefined
+                            }
+                          >
+                            <TableCell className="font-mono text-xs">
+                              #{bag.sequence_no}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs font-medium">
+                              {bag.bag_code}
+                            </TableCell>
+                            <TableCell className="text-right font-mono text-xs tabular-nums">
+                              {bag.gross_kg !== null
+                                ? `${Number(bag.gross_kg)}`
+                                : "—"}
+                            </TableCell>
+                            <TableCell className="text-right font-mono text-xs tabular-nums">
+                              {weighed ? `${Number(bag.tare_kg)}` : "—"}
+                            </TableCell>
+                            <TableCell className="text-right font-mono text-xs font-semibold tabular-nums">
+                              {bag.net_kg !== null
+                                ? `${Number(bag.net_kg)}`
+                                : "—"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={weighed ? "default" : "outline"}
+                                className="text-[11px]"
+                              >
+                                {weighed
+                                  ? labels.bagLabels.weighedBadge
+                                  : labels.bagLabels.notWeighed}
+                              </Badge>
+                            </TableCell>
+                            {editable ? (
+                              <TableCell
+                                className="text-right"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {bags.length > 1 ? (
+                                  <form action={removeBagAction}>
+                                    <input
+                                      type="hidden"
+                                      name="transactionId"
+                                      value={transaction.id}
+                                    />
+                                    <input
+                                      type="hidden"
+                                      name="bagId"
+                                      value={bag.id}
+                                    />
+                                    <Button
+                                      type="submit"
+                                      variant="ghost"
+                                      size="icon-xs"
+                                      disabled={removeBagPending}
+                                      aria-label={
+                                        labels.bagLabels.removeTagLabel
+                                      }
+                                    >
+                                      <Trash2Icon />
+                                    </Button>
+                                  </form>
+                                ) : null}
+                              </TableCell>
+                            ) : null}
+                          </TableRow>
+                        )
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Add Extra Missed Bag + Commit Final Lot Weight */}
+                {editable ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <form
+                      action={addBagAction}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="hidden"
+                        name="transactionId"
+                        value={transaction.id}
+                      />
+                      <Input
+                        name="bagCode"
+                        value={addBagInput}
+                        onChange={(e) => setAddBagInput(e.target.value)}
+                        placeholder={labels.bagLabels.singleTagPlaceholder}
+                        className="h-8 w-44 font-mono text-xs"
+                        required
+                      />
+                      <Button
+                        type="submit"
+                        size="xs"
+                        variant="outline"
+                        disabled={addBagPending}
+                      >
+                        <PlusIcon data-icon="inline-start" />
+                        {labels.bagLabels.addTagButton}
+                      </Button>
+                    </form>
+
+                    <form action={commitBagsAction}>
+                      <input
+                        type="hidden"
+                        name="transactionId"
+                        value={transaction.id}
+                      />
+                      <Button
+                        type="submit"
+                        disabled={!bagSummary.allWeighed || commitBagsPending}
+                      >
+                        {commitBagsPending ? (
+                          <>
+                            <Spinner data-icon="inline-start" />
+                            {labels.savingLabel}
+                          </>
+                        ) : (
+                          <>
+                            {labels.bagLabels.saveTotalFromBags}
+                            <ArrowRightIcon data-icon="inline-end" />
+                          </>
+                        )}
+                      </Button>
+                    </form>
+                  </div>
+                ) : null}
+              </div>
+            ) : editable ? (
               <form action={weightAction} className="flex flex-col gap-4">
                 <input
                   type="hidden"
@@ -357,9 +893,26 @@ export function TransactionWorkflow({
               </p>
             )}
           </CardContent>
-        </Card>
 
-        {/* Step 3: Quality Assessment */}
+          <CardFooter className="justify-between gap-2">
+            <Button type="button" variant="outline" disabled>
+              <ArrowLeftIcon data-icon="inline-start" />
+              {labels.previousLabel}
+            </Button>
+            <Button
+              type="button"
+              disabled={!canGoNext}
+              onClick={() => setActiveStep(1)}
+            >
+              {labels.nextLabel}
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </CardFooter>
+        </Card>
+      ) : null}
+
+      {/* Step 2 Panel: Quality Assessment */}
+      {activeStep === 1 ? (
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
@@ -367,14 +920,19 @@ export function TransactionWorkflow({
                 <WheatIcon className="size-4 text-primary" />
                 {labels.step3Title}
               </CardTitle>
-              {activeQuality[0] ? (
-                <ProvenanceBadge
-                  provenance={activeQuality[0].provenance}
-                  label={labels.provenanceLabels[activeQuality[0].provenance]}
-                />
-              ) : (
-                <Badge variant="outline">{labels.pendingEntry}</Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {activeQuality[0] ? (
+                  <ProvenanceBadge
+                    provenance={activeQuality[0].provenance}
+                    label={labels.provenanceLabels[activeQuality[0].provenance]}
+                  />
+                ) : (
+                  <Badge variant="outline">{labels.pendingEntry}</Badge>
+                )}
+                <Badge variant="outline" className="font-mono text-xs">
+                  {labels.stepLabel} 2 {labels.ofLabel} 4
+                </Badge>
+              </div>
             </div>
             <CardDescription>{labels.step3Desc}</CardDescription>
           </CardHeader>
@@ -481,23 +1039,48 @@ export function TransactionWorkflow({
               </p>
             )}
           </CardContent>
-        </Card>
-      </div>
 
-      {/* Step 4: Transparent Calculation Breakdown */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <CalculatorIcon className="size-4 text-primary" />
-                {labels.step4Title}
-              </CardTitle>
-              <CardDescription>
-                {labels.step4Desc} ({formatINR(ratePerQuintalPaise)}/
-                {labels.quintalsLabel})
-              </CardDescription>
-            </div>
+          <CardFooter className="justify-between gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setActiveStep(0)}
+            >
+              <ArrowLeftIcon data-icon="inline-start" />
+              {labels.previousLabel}
+            </Button>
+            <Button
+              type="button"
+              disabled={!canGoNext}
+              onClick={() => setActiveStep(2)}
+            >
+              {labels.nextLabel}
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </CardFooter>
+        </Card>
+      ) : null}
+
+      {/* Step 3 Panel: Transparent Calculation Breakdown */}
+      {activeStep === 2 ? (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <CalculatorIcon className="size-4 text-primary" />
+                    {labels.step4Title}
+                  </CardTitle>
+                  <Badge variant="outline" className="font-mono text-xs">
+                    {labels.stepLabel} 3 {labels.ofLabel} 4
+                  </Badge>
+                </div>
+                <CardDescription>
+                  {labels.step4Desc} ({formatINR(ratePerQuintalPaise)}/
+                  {labels.quintalsLabel})
+                </CardDescription>
+              </div>
             {editable ? (
               <form action={calcAction}>
                 <input
@@ -607,15 +1190,41 @@ export function TransactionWorkflow({
             </div>
           ) : null}
         </CardContent>
-      </Card>
 
-      {/* Step 5: Farmer Acknowledgement & Finalization */}
+        <CardFooter className="justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setActiveStep(1)}
+          >
+            <ArrowLeftIcon data-icon="inline-start" />
+            {labels.previousLabel}
+          </Button>
+          <Button
+            type="button"
+            disabled={!canGoNext}
+            onClick={() => setActiveStep(3)}
+          >
+            {labels.nextLabel}
+            <ArrowRightIcon data-icon="inline-end" />
+          </Button>
+        </CardFooter>
+      </Card>
+      ) : null}
+
+      {/* Step 4 Panel: Farmer Review & Completion */}
+      {activeStep === 3 ? (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <CheckCircle2Icon className="size-4 text-primary" />
-            {labels.ackSectionTitle}
-          </CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CheckCircle2Icon className="size-4 text-primary" />
+              {labels.ackSectionTitle}
+            </CardTitle>
+            <Badge variant="outline" className="font-mono text-xs">
+              {labels.stepLabel} 4 {labels.ofLabel} 4
+            </Badge>
+          </div>
           <CardDescription>{labels.ackDistinctNotice}</CardDescription>
         </CardHeader>
 
@@ -733,18 +1342,34 @@ export function TransactionWorkflow({
           ) : null}
         </CardContent>
 
-        {isLocked ? (
-          <CardFooter className="text-xs text-muted-foreground">
-            <StatusBadge
-              status={transaction.status}
-              label={
-                labels.statusLabels[transaction.status] ?? transaction.status
-              }
-            />
-            <span className="ml-2">{labels.lockedFooterNote}</span>
-          </CardFooter>
-        ) : null}
+        <CardFooter className="flex-wrap justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setActiveStep(2)}
+          >
+            <ArrowLeftIcon data-icon="inline-start" />
+            {labels.previousLabel}
+          </Button>
+          {isLocked ? (
+            <div className="flex items-center text-xs text-muted-foreground">
+              <StatusBadge
+                status={transaction.status}
+                label={
+                  labels.statusLabels[transaction.status] ?? transaction.status
+                }
+              />
+              <span className="ml-2">{labels.lockedFooterNote}</span>
+            </div>
+          ) : (
+            <Button type="button" disabled>
+              {labels.nextLabel}
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          )}
+        </CardFooter>
       </Card>
+      ) : null}
     </div>
   )
 }

@@ -1,9 +1,10 @@
 import Link from "next/link"
 import {
-  ArrowRightIcon,
   CheckCircle2Icon,
   QrCodeIcon,
   ShieldCheckIcon,
+  UserIcon,
+  BriefcaseIcon,
   WheatIcon,
 } from "lucide-react"
 
@@ -24,23 +25,41 @@ import { getServerI18n } from "@/lib/i18n/server"
 export default async function HomePage() {
   const { locale, t } = await getServerI18n()
 
+  const pillars = [
+    {
+      icon: WheatIcon,
+      title: t.landing.pillar1Title,
+      body: t.landing.pillar1Body,
+      footer: t.landing.pillar1Footer,
+    },
+    {
+      icon: CheckCircle2Icon,
+      title: t.landing.pillar2Title,
+      body: t.landing.pillar2Body,
+      footer: t.landing.pillar2Footer,
+    },
+    {
+      icon: ShieldCheckIcon,
+      title: t.landing.pillar3Title,
+      body: t.landing.pillar3Body,
+      footer: t.landing.pillar3Footer,
+    },
+  ]
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
-      <header className="border-b bg-background/95">
+      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
               <WheatIcon className="size-4" />
             </div>
             <span className="text-lg font-semibold tracking-tight">
               {t.brand.name}
             </span>
-            <Badge variant="secondary" className="hidden sm:inline-flex">
-              {t.brand.regionBadge}
-            </Badge>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <nav className="flex items-center gap-2">
             <LanguageSwitcher locale={locale} />
             <Button
               variant="outline"
@@ -48,6 +67,7 @@ export default async function HomePage() {
               render={<Link href="/farmer/login" />}
               nativeButton={false}
             >
+              <UserIcon data-icon="inline-start" />
               {t.landing.ctaFarmerPortal}
             </Button>
             <Button
@@ -55,120 +75,95 @@ export default async function HomePage() {
               render={<Link href="/login" />}
               nativeButton={false}
             >
-              {t.nav.signIn}
-              <ArrowRightIcon data-icon="inline-end" />
+              <BriefcaseIcon data-icon="inline-start" />
+              {t.landing.ctaWorkspaceSignIn}
             </Button>
-          </div>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-12 px-4 py-12 sm:px-6 lg:py-16">
-        <section className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="flex flex-col gap-5 lg:col-span-7">
-            <Badge variant="outline" className="w-fit">
-              {t.brand.tagline}
-            </Badge>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
-              {t.landing.heroTitle}
-            </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
-              {t.landing.heroSubtitle}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button
-                size="lg"
-                render={<Link href="/farmer/login" />}
-                nativeButton={false}
-              >
-                {t.landing.ctaFarmerPortal}
-                <ArrowRightIcon data-icon="inline-end" />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                render={<Link href="/login" />}
-                nativeButton={false}
-              >
-                {t.landing.ctaWorkspaceSignIn}
-              </Button>
+      <main className="flex-1 bg-gradient-to-b from-primary/[0.04] via-background to-background">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 lg:gap-16 lg:py-20">
+          <section className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="flex flex-col gap-5 lg:col-span-7">
+              <Badge variant="outline" className="w-fit bg-background">
+                {t.brand.tagline}
+              </Badge>
+              <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl lg:leading-[1.12]">
+                {t.landing.heroTitle}
+              </h1>
+              <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                {t.landing.heroSubtitle}
+              </p>
             </div>
-          </div>
 
-          <div className="lg:col-span-5">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <QrCodeIcon className="size-5 text-primary" />
-                  {t.landing.lookupCardTitle}
-                </CardTitle>
-                <CardDescription>
-                  {t.landing.lookupCardSubtitle}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <TokenVerifyLookup
-                  placeholder={t.landing.tokenPlaceholder}
-                  submitLabel={t.landing.tokenSubmit}
-                />
-                <Separator />
-                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <Badge variant="secondary">{t.landing.badgeNoApp}</Badge>
-                  <Badge variant="secondary">{t.landing.badgeLanguages}</Badge>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
+            <div className="lg:col-span-5">
+              <Card className="border-primary/20 shadow-sm">
+                <CardHeader className="gap-2">
+                  <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <QrCodeIcon className="size-5" />
+                  </div>
+                  <CardTitle className="text-xl">
+                    {t.landing.lookupCardTitle}
+                  </CardTitle>
+                  <CardDescription className="text-sm leading-relaxed">
+                    {t.landing.lookupCardSubtitle}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <TokenVerifyLookup
+                    placeholder={t.landing.tokenPlaceholder}
+                    submitLabel={t.landing.tokenSubmit}
+                    buttonVariant="default"
+                    scannerLabels={{
+                      title: t.bags.scannerTitle,
+                      hint: t.bags.scannerHint,
+                      cameraError: t.bags.cameraError,
+                      closeLabel: t.common.cancel,
+                    }}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          </section>
 
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <WheatIcon className="size-4 text-primary" />
-                {t.landing.pillar1Title}
-              </CardTitle>
-              <CardDescription>{t.landing.pillar1Body}</CardDescription>
-            </CardHeader>
-            <CardContent className="text-xs text-muted-foreground">
-              {t.landing.pillar1Footer}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <CheckCircle2Icon className="size-4 text-primary" />
-                {t.landing.pillar2Title}
-              </CardTitle>
-              <CardDescription>{t.landing.pillar2Body}</CardDescription>
-            </CardHeader>
-            <CardContent className="text-xs text-muted-foreground">
-              {t.landing.pillar2Footer}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <ShieldCheckIcon className="size-4 text-primary" />
-                {t.landing.pillar3Title}
-              </CardTitle>
-              <CardDescription>{t.landing.pillar3Body}</CardDescription>
-            </CardHeader>
-            <CardContent className="text-xs text-muted-foreground">
-              {t.landing.pillar3Footer}
-            </CardContent>
-          </Card>
-        </section>
+          <section className="grid gap-5 sm:grid-cols-3">
+            {pillars.map((pillar) => {
+              const Icon = pillar.icon
+              return (
+                <Card
+                  key={pillar.title}
+                  className="flex h-full flex-col justify-between"
+                >
+                  <CardHeader className="gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-4" />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <CardTitle className="text-base">{pillar.title}</CardTitle>
+                      <CardDescription className="text-sm leading-relaxed">
+                        {pillar.body}
+                      </CardDescription>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <Separator className="mb-3" />
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {pillar.footer}
+                    </p>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </section>
+        </div>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground sm:px-6">
+      <footer className="border-t bg-muted/20">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:px-6">
           <span>
             {t.brand.name} — {t.brand.tagline}
           </span>
-          <span>{t.brand.regionBadge} · {t.landing.badgeLanguages}</span>
         </div>
       </footer>
     </div>

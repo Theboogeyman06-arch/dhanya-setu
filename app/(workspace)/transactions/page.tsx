@@ -60,9 +60,7 @@ export default async function TransactionsPage() {
     )
     .order("created_at", { ascending: false })
 
-  const canCreate = ["operator", "centre_manager", "buyer_admin"].includes(
-    session.profile.role
-  )
+  const canCreate = ["operator", "centre_manager"].includes(session.profile.role)
 
   return (
     <div className="flex flex-col gap-6">

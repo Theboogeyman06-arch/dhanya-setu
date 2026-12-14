@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function AdminOverviewPage() {
   const [, { locale, t }, supabase] = await Promise.all([
-    requireRole(["platform_admin", "auditor"]),
+    requireRole(["platform_admin"]),
     getServerI18n(),
     createClient(),
   ])

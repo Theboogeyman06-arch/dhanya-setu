@@ -18,7 +18,6 @@ export async function publishPolicyVersionAction(
 ): Promise<PublishVersionState> {
   const session = await requireRole([
     "centre_manager",
-    "buyer_admin",
     "platform_admin",
   ])
 

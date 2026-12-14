@@ -38,13 +38,7 @@ export default async function FarmersPage({
   searchParams: Promise<{ q?: string }>
 }) {
   const [session, { locale, t }, params, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     searchParams,
     createClient(),
@@ -65,12 +59,9 @@ export default async function FarmersPage({
   }
 
   const { data: farmers } = await dbQuery
-  const canRegister = [
-    "operator",
-    "centre_manager",
-    "buyer_admin",
-    "platform_admin",
-  ].includes(session.profile.role)
+  const canRegister = ["operator", "centre_manager", "platform_admin"].includes(
+    session.profile.role
+  )
 
   return (
     <div className="flex flex-col gap-6">

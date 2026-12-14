@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
+  QrCodeIcon,
   ScaleIcon,
   ShieldCheckIcon,
   WheatIcon,
@@ -38,6 +39,7 @@ import { getServerI18n } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 type PublicVerificationDTO = {
+  matched_bag_code?: string | null
   transaction: {
     transaction_code: string
     status: string
@@ -97,6 +99,14 @@ type PublicVerificationDTO = {
     is_active: boolean
     adjustment_reason: string | null
     recorded_at: string
+  }>
+  bags?: Array<{
+    bag_code: string
+    sequence_no: number
+    gross_kg: number | null
+    tare_kg: number
+    net_kg: number | null
+    weighed_at: string | null
   }>
   quality_assessments: Array<{
     parameter_code: string
@@ -207,6 +217,13 @@ export default async function PublicVerifyPage({
     })),
   })
 
+  const bags = dto.bags ?? []
+  const matchedBag = dto.matched_bag_code
+    ? bags.find(
+        (b) => b.bag_code.toUpperCase() === dto.matched_bag_code?.toUpperCase()
+      ) ?? null
+    : null
+
   return (
     <main className="mx-auto flex min-h-svh max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6">
       {/* Top Bar */}
@@ -214,7 +231,6 @@ export default async function PublicVerifyPage({
         <div className="flex items-center gap-2">
           <WheatIcon className="size-5 text-primary" />
           <span className="font-semibold">{t.brand.name}</span>
-          <Badge variant="secondary">{t.brand.regionBadge}</Badge>
         </div>
         <div className="flex items-center gap-2">
           <LanguageSwitcher locale={locale} />
@@ -238,12 +254,30 @@ export default async function PublicVerifyPage({
         </p>
       </div>
 
+      {matchedBag ? (
+        <Alert>
+          <QrCodeIcon />
+          <AlertTitle>
+            {t.bags.matchedBagTitle}: {matchedBag.bag_code} (
+            {t.bags.bagCol} {matchedBag.sequence_no} {t.common.ofLabel}{" "}
+            {bags.length})
+          </AlertTitle>
+          <AlertDescription className="font-mono text-xs tabular-nums">
+            {matchedBag.gross_kg !== null
+              ? `${t.bags.bagGrossLabel}: ${matchedBag.gross_kg} ${t.common.kilograms} · ${t.bags.bagTareLabel}: ${matchedBag.tare_kg} ${t.common.kilograms} · ${t.transactions.netWeightKg}: ${matchedBag.net_kg} ${t.common.kilograms}`
+              : t.bags.notWeighed}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {/* Re-acknowledgement / Pending payment / Demo Alerts */}
       {dto.transaction.requires_reacknowledgement ? (
         <Alert variant="destructive">
           <AlertTriangleIcon />
-          <AlertTitle>{t.transactions.reackTitle}</AlertTitle>
-          <AlertDescription>{t.transactions.reackWarning}</AlertDescription>
+          <AlertTitle>{t.transparency.publicReackTitle}</AlertTitle>
+          <AlertDescription>
+            {t.transparency.publicReackWarning}
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -251,7 +285,9 @@ export default async function PublicVerifyPage({
         <Alert>
           <AlertTriangleIcon />
           <AlertTitle>{t.transparency.initiatedPending}</AlertTitle>
-          <AlertDescription>{t.transparency.paymentWarning}</AlertDescription>
+          <AlertDescription>
+            {t.transparency.publicPaymentWarning}
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -292,7 +328,7 @@ export default async function PublicVerifyPage({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border p-3">
               <div className="text-xs text-muted-foreground">
-                {t.farmers.fullName}
+                {t.transparency.publicSellerHeading}
               </div>
               <div className="font-medium">{dto.farmer.full_name}</div>
               <div className="text-xs text-muted-foreground">
@@ -323,7 +359,7 @@ export default async function PublicVerifyPage({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-xs text-muted-foreground">
-                  {t.centres.title}
+                  {t.transparency.publicCentreHeading}
                 </div>
                 <div className="font-medium">
                   {locale === "kn" && dto.centre.name_kn
@@ -357,7 +393,7 @@ export default async function PublicVerifyPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <ScaleIcon className="size-4 text-primary" />
-              {t.transactions.step2Title} · {t.transactions.step3Title}
+              {t.transparency.weightsAndQualityHeading}
             </CardTitle>
             {activeWeight ? (
               <ProvenanceBadge
@@ -407,6 +443,39 @@ export default async function PublicVerifyPage({
                 <div className="font-mono font-semibold tabular-nums">
                   {formatWeightDisplay(Number(activeWeight.accepted_kg)).kgText}
                 </div>
+              </div>
+            </div>
+          ) : null}
+
+          {bags.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <div className="text-xs font-medium text-muted-foreground">
+                {t.bags.bagWeightsHeading} ({bags.length})
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {bags.map((bag) => {
+                  const isMatched =
+                    matchedBag && bag.bag_code === matchedBag.bag_code
+                  return (
+                    <div
+                      key={bag.bag_code}
+                      className={
+                        isMatched
+                          ? "flex items-center justify-between rounded-lg border-2 border-primary bg-primary/5 px-3 py-2 text-xs"
+                          : "flex items-center justify-between rounded-lg border px-3 py-2 text-xs"
+                      }
+                    >
+                      <span className="font-mono font-medium">
+                        #{bag.sequence_no} · {bag.bag_code}
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        {bag.net_kg !== null
+                          ? `${bag.net_kg} ${t.common.kilograms}`
+                          : t.bags.notWeighed}
+                      </span>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           ) : null}
@@ -617,9 +686,11 @@ export default async function PublicVerifyPage({
         token={token}
         hasCalculation={Number(dto.transaction.net_payable_paise) > 0}
         labels={{
-          ackTitle: t.transactions.ackSectionTitle,
-          ackNotice: t.transactions.ackDistinctNotice,
-          ackButton: t.transactions.ackActionButton,
+          ackTitle: t.transparency.publicAckTitle,
+          ackNotice: t.transparency.publicAckNotice,
+          ackButton: t.transparency.publicAckButton,
+          ackSavedMessage: t.transparency.publicAckSaved,
+          disputeSavedMessage: t.transparency.publicDisputeSaved,
           recordedTitle: t.transparency.recordedTitle,
           savingLabel: t.common.saving,
           submittingLabel: t.transparency.submitting,

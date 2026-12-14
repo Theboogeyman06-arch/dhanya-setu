@@ -32,13 +32,7 @@ export default async function CentreDetailPage({
 }) {
   const [{ id }, , { locale, t }, supabase] = await Promise.all([
     params,
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])

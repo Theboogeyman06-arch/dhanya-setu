@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { getRoleLabel } from "@/lib/auth/roles"
 import { requireRole } from "@/lib/auth/session"
 import { verifyTransactionHashChain } from "@/lib/engine/hash-chain"
 import { getServerI18n } from "@/lib/i18n/server"
@@ -26,7 +27,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function AdminAuditPage() {
   const [, { t }, supabase] = await Promise.all([
-    requireRole(["platform_admin", "auditor"]),
+    requireRole(["platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -210,8 +211,7 @@ export default async function AdminAuditPage() {
                   </Badge>
                   <span className="font-medium">{ev.event_type}</span>
                   <Badge variant="secondary">
-                    {t.roles[ev.actor_role as keyof typeof t.roles] ??
-                      ev.actor_role}
+                    {getRoleLabel(t.roles, ev.actor_role)}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">

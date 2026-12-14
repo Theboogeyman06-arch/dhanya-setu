@@ -102,8 +102,7 @@ export async function submitGrievanceAction(
     session.profile.role === "farmer"
       ? "farmer"
       : session.profile.role === "operator" ||
-          session.profile.role === "centre_manager" ||
-          session.profile.role === "buyer_admin"
+          session.profile.role === "centre_manager"
         ? session.profile.role
         : "other"
 
@@ -230,7 +229,6 @@ export async function triageGrievanceAction(
 ): Promise<GrievanceActionState> {
   const session = await requireRole([
     "centre_manager",
-    "buyer_admin",
     "platform_admin",
   ])
 

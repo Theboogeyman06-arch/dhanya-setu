@@ -39,7 +39,6 @@ export async function registerFarmerAction(
   await requireRole([
     "operator",
     "centre_manager",
-    "buyer_admin",
     "platform_admin",
   ])
 

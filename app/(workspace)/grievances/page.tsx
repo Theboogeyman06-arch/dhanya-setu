@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { getRoleLabel } from "@/lib/auth/roles"
 import { requireRole } from "@/lib/auth/session"
 import { isGrievanceSlaBreached } from "@/lib/engine/grievance-sla"
 import { getServerI18n } from "@/lib/i18n/server"
@@ -27,13 +28,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function WorkspaceGrievancesPage() {
   const [session, { t }, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -58,7 +53,6 @@ export default async function WorkspaceGrievancesPage() {
   const canSubmit = [
     "operator",
     "centre_manager",
-    "buyer_admin",
     "platform_admin",
   ].includes(session.profile.role)
 
@@ -94,8 +88,7 @@ export default async function WorkspaceGrievancesPage() {
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">
-                    {t.roles[g.reporter_type as keyof typeof t.roles] ??
-                      g.reporter_type}
+                    {getRoleLabel(t.roles, g.reporter_type)}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-xs">

@@ -28,6 +28,26 @@ export const InitiateTransactionSchema = z.object({
   cropId: z.string().uuid("Select a crop"),
   varietyId: z.string().uuid().optional().or(z.literal("")),
   policyVersionId: z.string().uuid("Select an active procurement policy"),
+  bagCodes: z
+    .array(z.string().trim().min(3))
+    .min(1, "At least one bag QR tag is required"),
+})
+
+export const RecordBagWeightSchema = z
+  .object({
+    transactionId: z.string().uuid(),
+    bagId: z.string().uuid(),
+    grossKg: z.coerce.number().positive("Bag weight must be > 0"),
+    tareKg: z.coerce.number().min(0, "Empty bag weight cannot be negative"),
+  })
+  .refine((data) => data.grossKg > data.tareKg, {
+    message: "Bag weight must be greater than empty bag weight",
+    path: ["tareKg"],
+  })
+
+export const AddTransactionBagSchema = z.object({
+  transactionId: z.string().uuid(),
+  bagCode: z.string().trim().min(3, "Enter a valid bag QR code"),
 })
 
 export const RecordWeightSchema = z

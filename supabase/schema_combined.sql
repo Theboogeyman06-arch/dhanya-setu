@@ -1379,3 +1379,83 @@ grant execute on function public.get_public_grievance_by_token(text) to anon, au
 insert into storage.buckets (id, name, public)
 values ('grievance-evidence', 'grievance-evidence', false)
 on conflict (id) do nothing;
+
+-- =====================================================================
+-- Bag-level QR tagging and per-bag weighing (007_transaction_bags.sql)
+-- =====================================================================
+create table if not exists public.transaction_bags (
+  id uuid primary key default gen_random_uuid(),
+  transaction_id uuid not null references public.procurement_transactions (id) on delete cascade,
+  bag_code text not null unique,
+  sequence_no integer not null check (sequence_no > 0),
+  gross_kg numeric(12, 3) check (gross_kg is null or gross_kg > 0),
+  tare_kg numeric(12, 3) not null default 0 check (tare_kg >= 0),
+  net_kg numeric(12, 3) check (net_kg is null or net_kg > 0),
+  weighed_at timestamptz,
+  weighed_by uuid references public.profiles (id) on delete set null,
+  tagged_by uuid references public.profiles (id) on delete set null,
+  tagged_at timestamptz not null default now(),
+  check (gross_kg is null or net_kg is null or gross_kg > tare_kg),
+  unique (transaction_id, sequence_no)
+);
+
+create index if not exists idx_transaction_bags_txn_seq
+  on public.transaction_bags (transaction_id, sequence_no);
+
+create index if not exists idx_transaction_bags_upper_code
+  on public.transaction_bags (upper(bag_code));
+
+alter table public.transaction_bags enable row level security;
+
+create policy "Scoped read transaction_bags"
+  on public.transaction_bags for select to authenticated
+  using (exists (
+    select 1 from public.procurement_transactions t
+    where t.id = transaction_id and (
+      public.is_platform_admin()
+      or public.is_auditor()
+      or public.user_belongs_to_org(t.organization_id)
+      or exists (
+        select 1 from public.farmers f
+        where f.id = t.farmer_id and f.profile_id = auth.uid()
+      )
+    )
+  ));
+
+create policy "Org staff insert transaction_bags"
+  on public.transaction_bags for insert to authenticated
+  with check (exists (
+    select 1 from public.procurement_transactions t
+    where t.id = transaction_id
+      and t.status not in ('finalized', 'disputed')
+      and public.current_user_role() in ('operator', 'centre_manager', 'buyer_admin')
+      and public.user_belongs_to_org(t.organization_id)
+  ));
+
+create policy "Org staff update transaction_bags"
+  on public.transaction_bags for update to authenticated
+  using (exists (
+    select 1 from public.procurement_transactions t
+    where t.id = transaction_id
+      and t.status not in ('finalized', 'disputed')
+      and public.current_user_role() in ('operator', 'centre_manager', 'buyer_admin')
+      and public.user_belongs_to_org(t.organization_id)
+  ))
+  with check (exists (
+    select 1 from public.procurement_transactions t
+    where t.id = transaction_id
+      and t.status not in ('finalized', 'disputed')
+      and public.current_user_role() in ('operator', 'centre_manager', 'buyer_admin')
+      and public.user_belongs_to_org(t.organization_id)
+  ));
+
+create policy "Org staff delete transaction_bags"
+  on public.transaction_bags for delete to authenticated
+  using (exists (
+    select 1 from public.procurement_transactions t
+    where t.id = transaction_id
+      and t.status not in ('finalized', 'disputed')
+      and public.current_user_role() in ('operator', 'centre_manager', 'buyer_admin')
+      and public.user_belongs_to_org(t.organization_id)
+  ));
+

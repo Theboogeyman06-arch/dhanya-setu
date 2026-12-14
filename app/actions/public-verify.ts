@@ -19,6 +19,39 @@ export type PublicVerifyActionState = {
  * Requires no account/app installation, validates the opaque verification token,
  * and records an immutable simulated acknowledgement event.
  */
+async function resolvePublicTransaction(
+  admin: ReturnType<typeof createAdminClient>,
+  tokenOrBagCode: string
+) {
+  const { data: byToken } = await admin
+    .from("procurement_transactions")
+    .select(
+      "id, status, gross_value_paise, total_deductions_paise, total_bonuses_paise, net_payable_paise, policy_version_id, verification_token, farmers ( full_name )"
+    )
+    .eq("verification_token", tokenOrBagCode)
+    .maybeSingle()
+
+  if (byToken) return byToken
+
+  const { data: bagRow } = await admin
+    .from("transaction_bags")
+    .select("transaction_id")
+    .ilike("bag_code", tokenOrBagCode.trim())
+    .maybeSingle()
+
+  if (!bagRow) return null
+
+  const { data: byBag } = await admin
+    .from("procurement_transactions")
+    .select(
+      "id, status, gross_value_paise, total_deductions_paise, total_bonuses_paise, net_payable_paise, policy_version_id, verification_token, farmers ( full_name )"
+    )
+    .eq("id", bagRow.transaction_id)
+    .maybeSingle()
+
+  return byBag
+}
+
 export async function acknowledgeByTokenAction(
   _prev: PublicVerifyActionState | undefined,
   formData: FormData
@@ -27,13 +60,7 @@ export async function acknowledgeByTokenAction(
   if (!token) return { error: "Missing verification token" }
 
   const admin = createAdminClient()
-  const { data: txn } = await admin
-    .from("procurement_transactions")
-    .select(
-      "id, status, gross_value_paise, total_deductions_paise, total_bonuses_paise, net_payable_paise, policy_version_id, farmers ( full_name )"
-    )
-    .eq("verification_token", token)
-    .maybeSingle()
+  const txn = await resolvePublicTransaction(admin, token)
 
   if (!txn) return { error: "Invalid verification token" }
 
@@ -84,6 +111,7 @@ export async function acknowledgeByTokenAction(
   })
 
   revalidatePath(`/verify/${token}`)
+  revalidatePath(`/verify/${txn.verification_token}`)
   revalidatePath(`/transactions/${txn.id}`)
   return {
     successMessage: "Acknowledgement recorded.",
@@ -113,11 +141,7 @@ export async function raiseDisputeByTokenAction(
   }
 
   const admin = createAdminClient()
-  const { data: txn } = await admin
-    .from("procurement_transactions")
-    .select("id, net_payable_paise")
-    .eq("verification_token", token)
-    .maybeSingle()
+  const txn = await resolvePublicTransaction(admin, token)
 
   if (!txn) return { error: "Invalid verification token" }
 
@@ -186,6 +210,7 @@ export async function raiseDisputeByTokenAction(
   })
 
   revalidatePath(`/verify/${token}`)
+  revalidatePath(`/verify/${txn.verification_token}`)
   revalidatePath(`/transactions/${txn.id}`)
   revalidatePath("/disputes")
   revalidatePath("/dashboard")

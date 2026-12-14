@@ -23,9 +23,9 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "FoodTrace — Agricultural Procurement Transparency Platform",
+  title: "Dhanya-setu — Agricultural Procurement Transparency Platform",
   description:
-    "Independent, multi-crop agricultural procurement transparency, verifiable weighing & quality records, and payment accountability for Karnataka.",
+    "Independent, multi-crop agricultural procurement transparency, verifiable weighing & quality records, and payment accountability.",
 }
 
 export default async function RootLayout({

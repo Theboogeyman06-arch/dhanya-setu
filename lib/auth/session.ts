@@ -3,7 +3,7 @@ import { cache } from "react"
 
 import { createClient } from "@/lib/supabase/server"
 
-import type { UserRole } from "./roles"
+import { normalizeRole, type UserRole } from "./roles"
 
 export type AuthenticatedSession = {
   userId: string
@@ -49,7 +49,7 @@ export const getCurrentSession = cache(
       profile: {
         id: profile.id,
         full_name: profile.full_name,
-        role: profile.role as UserRole,
+        role: normalizeRole(profile.role),
         phone_masked: profile.phone_masked,
         preferred_locale:
           profile.preferred_locale === "kn" ? "kn" : "en",

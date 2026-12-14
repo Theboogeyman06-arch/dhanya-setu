@@ -122,37 +122,37 @@ export function WorkspaceShell({
         href: "/dashboard",
         label: navLabels.dashboard,
         icon: LayoutDashboardIcon,
-        roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+        roles: ["operator", "centre_manager", "platform_admin"],
       },
       {
         href: "/transactions",
         label: navLabels.transactions,
         icon: FileSpreadsheetIcon,
-        roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin", "farmer"],
+        roles: ["operator", "centre_manager", "platform_admin", "farmer"],
       },
       {
         href: "/transactions/new",
         label: navLabels.newTransaction,
         icon: PlusCircleIcon,
-        roles: ["operator", "centre_manager", "buyer_admin"],
+        roles: ["operator", "centre_manager"],
       },
       {
         href: "/farmers",
         label: navLabels.farmers,
         icon: UsersIcon,
-        roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+        roles: ["operator", "centre_manager", "platform_admin"],
       },
       {
         href: "/centres",
         label: navLabels.centres,
         icon: Building2Icon,
-        roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+        roles: ["operator", "centre_manager", "platform_admin"],
       },
       {
         href: "/policies",
         label: navLabels.policies,
         icon: ScaleIcon,
-        roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+        roles: ["operator", "centre_manager", "platform_admin"],
       },
     ] satisfies NavItem[]
   ).filter((item) => item.roles.includes(userRole))
@@ -162,19 +162,19 @@ export function WorkspaceShell({
       href: "/disputes",
       label: navLabels.disputes,
       icon: ShieldAlertIcon,
-      roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+      roles: ["operator", "centre_manager", "platform_admin"],
     },
     {
       href: "/grievances",
       label: navLabels.grievances,
       icon: MessageSquareWarningIcon,
-      roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+      roles: ["operator", "centre_manager", "platform_admin"],
     },
     {
       href: "/payments",
       label: navLabels.payments,
       icon: WalletIcon,
-      roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin"],
+      roles: ["operator", "centre_manager", "platform_admin"],
     },
   ]
   const accountabilityItems = allAccountability.filter((item) =>
@@ -187,7 +187,7 @@ export function WorkspaceShell({
         href: "/admin",
         label: navLabels.admin,
         icon: ShieldCheckIcon,
-        roles: ["platform_admin", "auditor"],
+        roles: ["platform_admin"],
       },
       {
         href: "/admin/verification",
@@ -199,19 +199,19 @@ export function WorkspaceShell({
         href: "/admin/audit",
         label: navLabels.audit,
         icon: ShieldAlertIcon,
-        roles: ["platform_admin", "auditor"],
+        roles: ["platform_admin"],
       },
       {
         href: "/admin/grievances",
         label: navLabels.adminGrievances,
         icon: MessageSquareWarningIcon,
-        roles: ["platform_admin", "auditor"],
+        roles: ["platform_admin"],
       },
       {
         href: "/settings",
         label: navLabels.settings,
         icon: SettingsIcon,
-        roles: ["operator", "centre_manager", "buyer_admin", "auditor", "platform_admin", "farmer"],
+        roles: ["operator", "centre_manager", "platform_admin", "farmer"],
       },
     ] satisfies NavItem[]
   ).filter((item) => item.roles.includes(userRole))

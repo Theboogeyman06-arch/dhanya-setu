@@ -22,13 +22,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export default async function PoliciesPage() {
   const [session, { locale, t }, supabase] = await Promise.all([
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -60,11 +54,9 @@ export default async function PoliciesPage() {
     )
     .order("policy_code")
 
-  const canPublish = [
-    "centre_manager",
-    "buyer_admin",
-    "platform_admin",
-  ].includes(session.profile.role)
+  const canPublish = ["centre_manager", "platform_admin"].includes(
+    session.profile.role
+  )
 
   return (
     <div className="flex flex-col gap-6">

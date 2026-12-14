@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { requireRole } from "@/lib/auth/session"
+import { aggregateBagWeights, normalizeBagCode } from "@/lib/engine/bags"
 import { canonicalizeJson } from "@/lib/engine/hash-chain"
 import {
   calculateProcurement,
@@ -17,7 +18,9 @@ import { createClient } from "@/lib/supabase/server"
 import { appendTransactionEvent } from "@/lib/transactions/events"
 import {
   AcknowledgeTransactionSchema,
+  AddTransactionBagSchema,
   InitiateTransactionSchema,
+  RecordBagWeightSchema,
   RecordWeightSchema,
 } from "@/lib/validators/procurement"
 
@@ -30,11 +33,25 @@ export async function initiateTransactionAction(
   _prev: TransactionActionState | undefined,
   formData: FormData
 ): Promise<TransactionActionState> {
-  const session = await requireRole([
-    "operator",
-    "centre_manager",
-    "buyer_admin",
-  ])
+  const session = await requireRole(["operator", "centre_manager"])
+
+  let rawBagCodes: string[] = []
+  try {
+    const rawJson = String(formData.get("bagCodesJson") ?? "[]")
+    const parsedJson: unknown = JSON.parse(rawJson)
+    if (Array.isArray(parsedJson)) {
+      rawBagCodes = parsedJson.map((v) => String(v))
+    }
+  } catch {
+    return { error: "Invalid bag QR tag list" }
+  }
+
+  const normalizedSet = new Set<string>()
+  for (const rawCode of rawBagCodes) {
+    const code = normalizeBagCode(rawCode)
+    if (code) normalizedSet.add(code)
+  }
+  const uniqueBagCodes = Array.from(normalizedSet)
 
   const parsed = InitiateTransactionSchema.safeParse({
     farmerId: formData.get("farmerId"),
@@ -42,6 +59,7 @@ export async function initiateTransactionAction(
     cropId: formData.get("cropId"),
     varietyId: formData.get("varietyId") || "",
     policyVersionId: formData.get("policyVersionId"),
+    bagCodes: uniqueBagCodes,
   })
 
   if (!parsed.success) {
@@ -52,14 +70,32 @@ export async function initiateTransactionAction(
 
   const supabase = await createClient()
 
-  const { data: centre } = await supabase
-    .from("procurement_centres")
-    .select("id, organization_id")
-    .eq("id", parsed.data.centreId)
-    .maybeSingle()
+  const [{ data: centre }, { data: existingBags, error: bagCheckErr }] =
+    await Promise.all([
+      supabase
+        .from("procurement_centres")
+        .select("id, organization_id")
+        .eq("id", parsed.data.centreId)
+        .maybeSingle(),
+      supabase
+        .from("transaction_bags")
+        .select("bag_code")
+        .in("bag_code", parsed.data.bagCodes),
+    ])
 
   if (!centre) {
     return { error: "Selected procurement centre not found" }
+  }
+
+  if (bagCheckErr) {
+    return { error: bagCheckErr.message }
+  }
+
+  if (existingBags && existingBags.length > 0) {
+    const duplicates = existingBags.map((b) => b.bag_code).join(", ")
+    return {
+      error: `Bag QR tag already used in another sale: ${duplicates}`,
+    }
   }
 
   const txnCode = `FT-${new Date().getFullYear()}-${randomBytes(3)
@@ -88,6 +124,22 @@ export async function initiateTransactionAction(
     return { error: error?.message ?? "Could not initiate transaction" }
   }
 
+  const { error: bagInsertErr } = await supabase
+    .from("transaction_bags")
+    .insert(
+      parsed.data.bagCodes.map((code, idx) => ({
+        transaction_id: txn.id,
+        bag_code: code,
+        sequence_no: idx + 1,
+        tagged_by: session.userId,
+      }))
+    )
+
+  if (bagInsertErr) {
+    await supabase.from("procurement_transactions").delete().eq("id", txn.id)
+    return { error: bagInsertErr.message }
+  }
+
   await appendTransactionEvent({
     transactionId: txn.id,
     eventType: "TRANSACTION_INITIATED",
@@ -99,6 +151,8 @@ export async function initiateTransactionAction(
       centreId: centre.id,
       cropId: parsed.data.cropId,
       policyVersionId: parsed.data.policyVersionId,
+      bagCount: parsed.data.bagCodes.length,
+      bagCodes: parsed.data.bagCodes,
     },
   })
 
@@ -107,15 +161,275 @@ export async function initiateTransactionAction(
   redirect(`/transactions/${txn.id}`)
 }
 
+export async function addTransactionBagAction(
+  _prev: TransactionActionState | undefined,
+  formData: FormData
+): Promise<TransactionActionState> {
+  const session = await requireRole(["operator", "centre_manager"])
+
+  const parsed = AddTransactionBagSchema.safeParse({
+    transactionId: formData.get("transactionId"),
+    bagCode: formData.get("bagCode"),
+  })
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Enter a valid bag QR code",
+    }
+  }
+
+  const normalized = normalizeBagCode(parsed.data.bagCode)
+  if (!normalized) {
+    return { error: "Enter a valid bag QR code (e.g. BAG-0101)" }
+  }
+
+  const supabase = await createClient()
+  const [{ data: txn }, { data: existing }] = await Promise.all([
+    supabase
+      .from("procurement_transactions")
+      .select("id, status")
+      .eq("id", parsed.data.transactionId)
+      .maybeSingle(),
+    supabase
+      .from("transaction_bags")
+      .select("id, transaction_id")
+      .eq("bag_code", normalized)
+      .maybeSingle(),
+  ])
+
+  if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "finalized" || txn.status === "disputed") {
+    return { error: "Cannot change bags after sale completion or dispute." }
+  }
+  if (existing) {
+    return { error: `Bag QR tag ${normalized} is already assigned.` }
+  }
+
+  const { data: currentBags } = await supabase
+    .from("transaction_bags")
+    .select("sequence_no")
+    .eq("transaction_id", txn.id)
+    .order("sequence_no", { ascending: false })
+    .limit(1)
+
+  const nextSeq = (currentBags?.[0]?.sequence_no ?? 0) + 1
+  const { error } = await supabase.from("transaction_bags").insert({
+    transaction_id: txn.id,
+    bag_code: normalized,
+    sequence_no: nextSeq,
+    tagged_by: session.userId,
+  })
+
+  if (error) return { error: error.message }
+
+  revalidatePath(`/transactions/${txn.id}`)
+  return { success: true }
+}
+
+export async function removeTransactionBagAction(
+  _prev: TransactionActionState | undefined,
+  formData: FormData
+): Promise<TransactionActionState> {
+  await requireRole(["operator", "centre_manager"])
+
+  const transactionId = String(formData.get("transactionId") ?? "")
+  const bagId = String(formData.get("bagId") ?? "")
+  if (!transactionId || !bagId) return { error: "Missing bag reference" }
+
+  const supabase = await createClient()
+  const [{ data: txn }, { count }] = await Promise.all([
+    supabase
+      .from("procurement_transactions")
+      .select("id, status")
+      .eq("id", transactionId)
+      .maybeSingle(),
+    supabase
+      .from("transaction_bags")
+      .select("id", { count: "exact", head: true })
+      .eq("transaction_id", transactionId),
+  ])
+
+  if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "finalized" || txn.status === "disputed") {
+    return { error: "Cannot remove bags after sale completion or dispute." }
+  }
+  if ((count ?? 0) <= 1) {
+    return { error: "At least one bag must remain on the sale." }
+  }
+
+  const { error } = await supabase
+    .from("transaction_bags")
+    .delete()
+    .eq("id", bagId)
+    .eq("transaction_id", txn.id)
+
+  if (error) return { error: error.message }
+
+  revalidatePath(`/transactions/${txn.id}`)
+  return { success: true }
+}
+
+export async function recordBagWeightAction(
+  _prev: TransactionActionState | undefined,
+  formData: FormData
+): Promise<TransactionActionState> {
+  const session = await requireRole(["operator", "centre_manager"])
+
+  const parsed = RecordBagWeightSchema.safeParse({
+    transactionId: formData.get("transactionId"),
+    bagId: formData.get("bagId"),
+    grossKg: formData.get("grossKg"),
+    tareKg: formData.get("tareKg") ?? 0,
+  })
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid bag weight input",
+    }
+  }
+
+  const supabase = await createClient()
+  const { data: txn } = await supabase
+    .from("procurement_transactions")
+    .select("id, status")
+    .eq("id", parsed.data.transactionId)
+    .maybeSingle()
+
+  if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "finalized" || txn.status === "disputed") {
+    return {
+      error: "Finalized or disputed sales cannot be edited directly.",
+    }
+  }
+
+  const grossGrams = kgToGrams(parsed.data.grossKg)
+  const tareGrams = kgToGrams(parsed.data.tareKg)
+  const netGrams = grossGrams - tareGrams
+
+  const { error } = await supabase
+    .from("transaction_bags")
+    .update({
+      gross_kg: gramsToKg(grossGrams),
+      tare_kg: gramsToKg(tareGrams),
+      net_kg: gramsToKg(netGrams),
+      weighed_at: new Date().toISOString(),
+      weighed_by: session.userId,
+    })
+    .eq("id", parsed.data.bagId)
+    .eq("transaction_id", txn.id)
+
+  if (error) return { error: error.message }
+
+  revalidatePath(`/transactions/${txn.id}`)
+  return { success: true }
+}
+
+export async function commitBagWeightsAction(
+  _prev: TransactionActionState | undefined,
+  formData: FormData
+): Promise<TransactionActionState> {
+  const session = await requireRole(["operator", "centre_manager"])
+
+  const transactionId = String(formData.get("transactionId") ?? "")
+  if (!transactionId) return { error: "Missing transaction ID" }
+
+  const supabase = await createClient()
+  const [{ data: txn }, { data: bags }] = await Promise.all([
+    supabase
+      .from("procurement_transactions")
+      .select("id, status")
+      .eq("id", transactionId)
+      .maybeSingle(),
+    supabase
+      .from("transaction_bags")
+      .select("bag_code, sequence_no, gross_kg, tare_kg, net_kg")
+      .eq("transaction_id", transactionId)
+      .order("sequence_no", { ascending: true }),
+  ])
+
+  if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "finalized" || txn.status === "disputed") {
+    return {
+      error: "Finalized or disputed sales cannot be edited directly.",
+    }
+  }
+
+  const bagRows = bags ?? []
+  const summary = aggregateBagWeights(
+    bagRows.map((b) => ({
+      gross_kg: b.gross_kg !== null ? Number(b.gross_kg) : null,
+      tare_kg: b.tare_kg !== null ? Number(b.tare_kg) : 0,
+      net_kg: b.net_kg !== null ? Number(b.net_kg) : null,
+    }))
+  )
+
+  if (summary.totalBags === 0) {
+    return { error: "At least one bag QR tag is required." }
+  }
+  if (!summary.allWeighed) {
+    return {
+      error: `Weigh all ${summary.totalBags} tagged bags first (${summary.weighedCount}/${summary.totalBags} weighed).`,
+    }
+  }
+
+  await supabase
+    .from("weight_measurements")
+    .update({ is_active: false })
+    .eq("transaction_id", txn.id)
+    .eq("is_active", true)
+
+  const { error } = await supabase.from("weight_measurements").insert({
+    transaction_id: txn.id,
+    gross_kg: summary.grossKg,
+    tare_kg: summary.tareKg,
+    net_kg: summary.netKg,
+    accepted_kg: summary.netKg,
+    provenance: "OPERATOR",
+    recorded_by: session.userId,
+    is_active: true,
+  })
+
+  if (error) return { error: error.message }
+
+  if (txn.status === "initiated") {
+    await supabase
+      .from("procurement_transactions")
+      .update({ status: "weighed", updated_at: new Date().toISOString() })
+      .eq("id", txn.id)
+  }
+
+  await appendTransactionEvent({
+    transactionId: txn.id,
+    eventType: "WEIGHT_RECORDED",
+    actorId: session.userId,
+    actorRole: session.profile.role,
+    payload: {
+      grossKg: summary.grossKg,
+      tareKg: summary.tareKg,
+      netKg: summary.netKg,
+      acceptedKg: summary.netKg,
+      bagCount: summary.totalBags,
+      bags: bagRows.map((b) => ({
+        seq: b.sequence_no,
+        code: b.bag_code,
+        grossKg: Number(b.gross_kg),
+        tareKg: Number(b.tare_kg),
+        netKg: Number(b.net_kg),
+      })),
+      provenance: "OPERATOR",
+    },
+  })
+
+  revalidatePath(`/transactions/${txn.id}`)
+  revalidatePath("/dashboard")
+  return { success: true }
+}
+
 export async function recordWeightAction(
   _prev: TransactionActionState | undefined,
   formData: FormData
 ): Promise<TransactionActionState> {
-  const session = await requireRole([
-    "operator",
-    "centre_manager",
-    "buyer_admin",
-  ])
+  const session = await requireRole(["operator", "centre_manager"])
 
   const parsed = RecordWeightSchema.safeParse({
     transactionId: formData.get("transactionId"),
@@ -139,6 +453,11 @@ export async function recordWeightAction(
     .maybeSingle()
 
   if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "initiated") {
+    return {
+      error: "Weigh all tagged bags before starting the quality check.",
+    }
+  }
   if (txn.status === "finalized" || txn.status === "disputed") {
     return {
       error:
@@ -205,11 +524,7 @@ export async function recordQualityAction(
   _prev: TransactionActionState | undefined,
   formData: FormData
 ): Promise<TransactionActionState> {
-  const session = await requireRole([
-    "operator",
-    "centre_manager",
-    "buyer_admin",
-  ])
+  const session = await requireRole(["operator", "centre_manager"])
 
   const transactionId = String(formData.get("transactionId") ?? "")
   if (!transactionId) return { error: "Missing transaction ID" }
@@ -224,6 +539,11 @@ export async function recordQualityAction(
     .maybeSingle()
 
   if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "initiated") {
+    return {
+      error: "Weigh all tagged bags before starting the quality check.",
+    }
+  }
   if (txn.status === "finalized" || txn.status === "disputed") {
     return {
       error:
@@ -317,11 +637,7 @@ export async function generateCalculationAction(
   _prev: TransactionActionState | undefined,
   formData: FormData
 ): Promise<TransactionActionState> {
-  const session = await requireRole([
-    "operator",
-    "centre_manager",
-    "buyer_admin",
-  ])
+  const session = await requireRole(["operator", "centre_manager"])
 
   const transactionId = String(formData.get("transactionId") ?? "")
   if (!transactionId) return { error: "Missing transaction ID" }
@@ -349,6 +665,11 @@ export async function generateCalculationAction(
     .maybeSingle()
 
   if (!txn) return { error: "Transaction not found" }
+  if (txn.status === "initiated") {
+    return {
+      error: "Weigh all tagged bags before starting the quality check.",
+    }
+  }
   if (txn.status === "finalized" || txn.status === "disputed") {
     return { error: "Cannot recalculate a finalized or disputed transaction" }
   }
@@ -481,7 +802,6 @@ export async function acknowledgeTransactionAction(
   const session = await requireRole([
     "operator",
     "centre_manager",
-    "buyer_admin",
     "farmer",
   ])
 
@@ -563,11 +883,7 @@ export async function finalizeTransactionAction(
   _prev: TransactionActionState | undefined,
   formData: FormData
 ): Promise<TransactionActionState> {
-  const session = await requireRole([
-    "operator",
-    "centre_manager",
-    "buyer_admin",
-  ])
+  const session = await requireRole(["operator", "centre_manager"])
 
   const transactionId = String(formData.get("transactionId") ?? "")
   if (!transactionId) return { error: "Missing transaction ID" }

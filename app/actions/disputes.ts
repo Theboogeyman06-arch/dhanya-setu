@@ -25,7 +25,6 @@ export async function raiseDisputeAction(
   const session = await requireRole([
     "operator",
     "centre_manager",
-    "buyer_admin",
     "farmer",
   ])
 
@@ -133,7 +132,7 @@ export async function reviewDisputeAction(
   _prev: DisputeActionState | undefined,
   formData: FormData
 ): Promise<DisputeActionState> {
-  const session = await requireRole(["centre_manager", "buyer_admin"])
+  const session = await requireRole(["centre_manager"])
 
   const parsed = ResolveDisputeSchema.safeParse({
     disputeId: formData.get("disputeId"),

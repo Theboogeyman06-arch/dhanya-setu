@@ -176,7 +176,11 @@ export default async function FarmerGrievanceDetailPage({
             { value: "resolved", label: t.statuses.resolved },
             { value: "closed", label: t.statuses.closed },
           ],
-          roleLabels: t.roles,
+          roleLabels: {
+            ...t.roles,
+            buyer_admin: t.roles.centre_manager,
+            auditor: t.roles.platform_admin,
+          },
         }}
       />
     </div>

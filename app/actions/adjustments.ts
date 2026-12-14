@@ -26,7 +26,7 @@ export async function recordFormalAdjustmentAction(
   _prev: AdjustmentActionState | undefined,
   formData: FormData
 ): Promise<AdjustmentActionState> {
-  const session = await requireRole(["centre_manager", "buyer_admin"])
+  const session = await requireRole(["centre_manager"])
 
   const parsed = FormalAdjustmentSchema.safeParse({
     transactionId: formData.get("transactionId"),

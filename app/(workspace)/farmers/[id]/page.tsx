@@ -32,13 +32,7 @@ export default async function FarmerDetailPage({
 }) {
   const [{ id }, session, { locale, t }, supabase] = await Promise.all([
     params,
-    requireRole([
-      "operator",
-      "centre_manager",
-      "buyer_admin",
-      "auditor",
-      "platform_admin",
-    ]),
+    requireRole(["operator", "centre_manager", "platform_admin"]),
     getServerI18n(),
     createClient(),
   ])
@@ -70,9 +64,7 @@ export default async function FarmerDetailPage({
     .eq("farmer_id", id)
     .order("created_at", { ascending: false })
 
-  const canCreate = ["operator", "centre_manager", "buyer_admin"].includes(
-    session.profile.role
-  )
+  const canCreate = ["operator", "centre_manager"].includes(session.profile.role)
 
   return (
     <div className="flex flex-col gap-6">
