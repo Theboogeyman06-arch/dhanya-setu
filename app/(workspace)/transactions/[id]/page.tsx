@@ -1,0 +1,404 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeftIcon, QrCodeIcon, ShieldCheckIcon } from "lucide-react"
+
+import type { ProvenanceType } from "@/components/shared/provenance-badge"
+import { StatusBadge } from "@/components/shared/status-badge"
+import { TransactionWorkflow } from "@/components/transactions/transaction-workflow"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { requireAuth } from "@/lib/auth/session"
+import { verifyTransactionHashChain } from "@/lib/engine/hash-chain"
+import { formatINR } from "@/lib/engine/money"
+import type { QualityParameterDefinition } from "@/lib/engine/policy-calculator"
+import { getServerI18n } from "@/lib/i18n/server"
+import { createClient } from "@/lib/supabase/server"
+
+export default async function TransactionDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const [{ id }, session, { locale, t }, supabase] = await Promise.all([
+    params,
+    requireAuth(),
+    getServerI18n(),
+    createClient(),
+  ])
+
+  const { data: txn } = await supabase
+    .from("procurement_transactions")
+    .select(
+      `
+      *,
+      farmers ( id, farmer_code, full_name, village, taluk, district ),
+      organizations ( name, name_kn, buyer_category ),
+      procurement_centres ( centre_code, name, name_kn ),
+      crops ( name_en, name_kn ),
+      crop_varieties ( name_en, name_kn ),
+      policy_versions (
+        id,
+        version_number,
+        rate_per_quintal_paise,
+        rate_source,
+        quality_parameters_json,
+        procurement_policies ( title_en, title_kn, policy_type, is_demo_sample )
+      ),
+      weight_measurements ( * ),
+      quality_assessments ( * ),
+      transaction_deductions ( * ),
+      farmer_acknowledgements ( * ),
+      transaction_events ( * )
+    `
+    )
+    .eq("id", id)
+    .maybeSingle()
+
+  if (!txn) {
+    notFound()
+  }
+
+  const farmer = txn.farmers as unknown as {
+    id: string
+    farmer_code: string
+    full_name: string
+    village: string
+    taluk: string
+    district: string
+  } | null
+  const org = txn.organizations as unknown as {
+    name: string
+    name_kn: string | null
+    buyer_category: string
+  } | null
+  const centre = txn.procurement_centres as unknown as {
+    centre_code: string
+    name: string
+    name_kn: string | null
+  } | null
+  const crop = txn.crops as unknown as {
+    name_en: string
+    name_kn: string
+  } | null
+  const variety = txn.crop_varieties as unknown as {
+    name_en: string
+    name_kn: string
+  } | null
+  const pv = txn.policy_versions as unknown as {
+    id: string
+    version_number: number
+    rate_per_quintal_paise: number
+    rate_source: string
+    quality_parameters_json: QualityParameterDefinition[]
+    procurement_policies: {
+      title_en: string
+      title_kn: string
+      policy_type: string
+      is_demo_sample: boolean
+    } | null
+  }
+
+  const activeWeight =
+    (
+      txn.weight_measurements as unknown as Array<{
+        gross_kg: number
+        tare_kg: number
+        net_kg: number
+        accepted_kg: number
+        provenance: ProvenanceType
+        is_active: boolean
+      }>
+    )?.find((w) => w.is_active) ?? null
+
+  const activeQuality = (
+    (txn.quality_assessments as unknown as Array<{
+      parameter_code: string
+      parameter_name_en: string
+      parameter_name_kn: string
+      measured_value: number
+      unit: string
+      threshold_value: number
+      provenance: ProvenanceType
+      is_active: boolean
+    }>) ?? []
+  ).filter((q) => q.is_active)
+
+  const activeDeductions = (
+    (txn.transaction_deductions as unknown as Array<{
+      id: string
+      rule_code: string
+      entry_kind: string
+      label_en: string
+      label_kn: string
+      reason_en: string
+      reason_kn: string
+      amount_paise: number
+      calculation_basis: string
+      is_active: boolean
+    }>) ?? []
+  ).filter((d) => d.is_active)
+
+  const acknowledgements = (
+    (txn.farmer_acknowledgements as unknown as Array<{
+      id: string
+      method: string
+      acknowledged_by_label: string
+      is_simulated: boolean
+      acknowledged_at: string
+    }>) ?? []
+  ).sort(
+    (a, b) =>
+      new Date(b.acknowledged_at).getTime() -
+      new Date(a.acknowledged_at).getTime()
+  )
+
+  const rawEvents = (
+    (txn.transaction_events as unknown as Array<{
+      id: string
+      sequence_no: number
+      event_type: string
+      actor_id: string | null
+      actor_role: string
+      payload_canonical_json: string
+      prev_hash: string
+      event_hash: string
+      created_at: string
+    }>) ?? []
+  ).sort((a, b) => a.sequence_no - b.sequence_no)
+
+  const hashCheck = verifyTransactionHashChain(
+    rawEvents.map((e) => ({
+      sequenceNo: e.sequence_no,
+      eventType: e.event_type,
+      actorId: e.actor_id,
+      actorRole: e.actor_role,
+      createdAt: e.created_at,
+      payloadCanonicalJson: e.payload_canonical_json,
+      prevHash: e.prev_hash,
+      eventHash: e.event_hash,
+    }))
+  )
+
+  const canOperate = ["operator", "centre_manager", "buyer_admin"].includes(
+    session.profile.role
+  )
+
+  const steps = [
+    { key: "initiated", label: t.transactions.step1 },
+    { key: "weighed", label: t.transactions.step2 },
+    { key: "assessed", label: t.transactions.step3 },
+    { key: "calculated", label: t.transactions.step4 },
+    { key: "acknowledged", label: t.transactions.step5 },
+  ]
+  const currentIdx = steps.findIndex((s) => s.key === txn.status)
+  const completedAll = txn.status === "finalized" || txn.status === "disputed"
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          render={<Link href="/transactions" />}
+          nativeButton={false}
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          {t.nav.transactions}
+        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href={`/verify/${txn.verification_token}`} />}
+            nativeButton={false}
+          >
+            <QrCodeIcon data-icon="inline-start" />
+            {t.transactions.publicVerifyLink}
+          </Button>
+        </div>
+      </div>
+
+      {/* Transaction Header Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="font-mono text-xl">
+                  {txn.transaction_code}
+                </CardTitle>
+                <StatusBadge
+                  status={txn.status}
+                  label={
+                    t.statuses[txn.status as keyof typeof t.statuses] ??
+                    txn.status
+                  }
+                />
+                {txn.is_demo_scenario && txn.demo_scenario_label ? (
+                  <Badge variant="outline">{txn.demo_scenario_label}</Badge>
+                ) : null}
+              </div>
+              <CardDescription>
+                {farmer?.full_name} ({farmer?.farmer_code} · {farmer?.village})
+                {" · "}
+                {locale === "kn" && centre?.name_kn
+                  ? centre.name_kn
+                  : centre?.name}{" "}
+                ({locale === "kn" && org?.name_kn ? org.name_kn : org?.name})
+              </CardDescription>
+            </div>
+
+            <div className="text-right">
+              <div className="text-xs text-muted-foreground">
+                {locale === "kn" ? crop?.name_kn : crop?.name_en}
+                {variety
+                  ? ` · ${locale === "kn" ? variety.name_kn : variety.name_en}`
+                  : ""}
+              </div>
+              <div className="text-lg font-semibold tabular-nums">
+                {txn.net_payable_paise > 0
+                  ? formatINR(Number(txn.net_payable_paise))
+                  : "Pending Calculation"}
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
+            <span>
+              Pinned Policy:{" "}
+              <strong>
+                {locale === "kn"
+                  ? pv.procurement_policies?.title_kn
+                  : pv.procurement_policies?.title_en}
+              </strong>{" "}
+              (v{pv.version_number})
+            </span>
+            <span className="font-mono">
+              {formatINR(Number(pv.rate_per_quintal_paise))}/qtl
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {steps.map((step, idx) => {
+              const reached = completedAll || idx <= currentIdx
+              return (
+                <div
+                  key={step.key}
+                  className={
+                    reached
+                      ? "rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-medium"
+                      : "rounded-lg border px-3 py-2 text-xs text-muted-foreground"
+                  }
+                >
+                  {idx + 1}. {step.label}
+                </div>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <TransactionWorkflow
+        locale={locale}
+        canOperate={canOperate}
+        transaction={{
+          id: txn.id,
+          status: txn.status,
+          gross_value_paise: Number(txn.gross_value_paise),
+          total_deductions_paise: Number(txn.total_deductions_paise),
+          total_bonuses_paise: Number(txn.total_bonuses_paise),
+          net_payable_paise: Number(txn.net_payable_paise),
+          requires_reacknowledgement: Boolean(txn.requires_reacknowledgement),
+        }}
+        farmerName={farmer?.full_name ?? "Farmer"}
+        policyParams={pv.quality_parameters_json ?? []}
+        ratePerQuintalPaise={Number(pv.rate_per_quintal_paise)}
+        activeWeight={activeWeight}
+        activeQuality={activeQuality}
+        deductions={activeDeductions}
+        acknowledgements={acknowledgements}
+        labels={{
+          grossWeightKg: t.transactions.grossWeightKg,
+          tareWeightKg: t.transactions.tareWeightKg,
+          netWeightKg: t.transactions.netWeightKg,
+          acceptedWeightKg: t.transactions.acceptedWeightKg,
+          saveWeights: t.transactions.saveWeights,
+          saveQuality: t.transactions.saveQuality,
+          generateCalculation: t.transactions.generateCalculation,
+          grossValue: t.transactions.grossValue,
+          deductions: t.transactions.deductions,
+          bonuses: t.transactions.bonuses,
+          netPayable: t.transactions.netPayable,
+          ackSectionTitle: t.transactions.ackSectionTitle,
+          ackDistinctNotice: t.transactions.ackDistinctNotice,
+          ackActionButton: t.transactions.ackActionButton,
+          finalizeButton: t.transactions.finalizeButton,
+          reackWarning: t.transactions.reackWarning,
+          provenanceLabels: t.provenance,
+        }}
+      />
+
+      {/* Append-only Event History & Hash Chain Status */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheckIcon className="size-4 text-primary" />
+              Append-Only Event History &amp; Hash Chain
+            </CardTitle>
+            <StatusBadge
+              status={hashCheck.valid ? "verified" : "rejected"}
+              label={
+                hashCheck.valid
+                  ? `Chain Intact (${hashCheck.checkedCount}/${rawEvents.length})`
+                  : `Chain Issue at #${hashCheck.brokenAtSequence ?? "?"}`
+              }
+            />
+          </div>
+          <CardDescription>
+            Verifies recorded event integrity since capture via SHA-256 chaining
+            (does not claim physical scale accuracy).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {!hashCheck.valid && hashCheck.reason ? (
+            <Alert variant="destructive">
+              <AlertTitle>Hash Chain Verification Warning</AlertTitle>
+              <AlertDescription>{hashCheck.reason}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          {rawEvents.map((ev) => (
+            <div
+              key={ev.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+            >
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="font-mono">
+                  #{ev.sequence_no}
+                </Badge>
+                <span className="font-medium">{ev.event_type}</span>
+                <Badge variant="secondary">{ev.actor_role}</Badge>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+                <span>{ev.event_hash.slice(0, 12)}…</span>
+                <span>{new Date(ev.created_at).toLocaleString("en-IN")}</span>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
