@@ -207,6 +207,37 @@ export const enDictionary = {
     quintals: "qtl",
     viewDetails: "View Details",
     simulatedBadge: "Simulated Prototype Feature",
+    printReceipt: "Print / Save PDF",
+  },
+  transparency: {
+    totalCalculated: "Total Calculated",
+    disputedAmount: "Disputed Portion",
+    undisputedAmount: "Undisputed Portion",
+    approvedSettlement: "Approved Settlement",
+    completedPaid: "Completed Paid",
+    initiatedPending: "Initiated (Not Yet Confirmed)",
+    remainingPayable: "Remaining Payable",
+    raiseDisputeTitle: "Raise Component Dispute",
+    disputeComponent: "Disputed Component",
+    disputedRupees: "Disputed Amount (INR)",
+    disputeReason: "Explanation / Evidence Notes",
+    evidencePhoto: "Supporting Photo (Optional)",
+    submitDispute: "Submit Dispute",
+    paymentWarning:
+      "Payment has been initiated only — funds are NOT yet confirmed as received by the farmer.",
+    recordPayment: "Initiate Payment (Simulated)",
+    reconcileComplete: "Confirm Completed",
+    markFailed: "Mark Failed",
+    formalAdjustmentTitle: "Record Formal Quality Adjustment",
+    formalAdjustmentNotice:
+      "Original readings remain preserved in history. Formal adjustments emit an ADJUSTMENT event and require farmer re-acknowledgement.",
+    publicVerifyTitle: "Independent Procurement Verification",
+    publicVerifySubtitle:
+      "Read-only farmer verification record. Personal phone numbers, Aadhaar, and bank accounts are never exposed.",
+    hashChainIntact: "Record Integrity Verified",
+    hashChainDisclaimer:
+      "Proves recorded data has not been altered after entry (does not verify physical scale accuracy).",
+    receiptTitle: "Agricultural Procurement Receipt",
   },
 } as const
 

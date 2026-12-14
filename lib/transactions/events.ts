@@ -1,5 +1,7 @@
 import "server-only"
 
+import type { SupabaseClient } from "@supabase/supabase-js"
+
 import {
   buildCanonicalEventEnvelope,
   computeEventHash,
@@ -13,8 +15,9 @@ export async function appendTransactionEvent(params: {
   actorId: string | null
   actorRole: string
   payload: Record<string, unknown>
+  client?: SupabaseClient
 }) {
-  const supabase = await createClient()
+  const supabase = params.client ?? (await createClient())
 
   const { data: lastEvent } = await supabase
     .from("transaction_events")

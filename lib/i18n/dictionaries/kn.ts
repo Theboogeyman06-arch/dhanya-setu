@@ -209,6 +209,37 @@ export const knDictionary = {
     quintals: "ಕ್ವಿಂಟಲ್",
     viewDetails: "ವಿವರ ನೋಡಿ",
     simulatedBadge: "ಪ್ರಾಯೋಗಿಕ ಸಿಮ್ಯುಲೇಟೆಡ್ ವೈಶಿಷ್ಟ್ಯ",
+    printReceipt: "ಮುದ್ರಿಸಿ / PDF ಉಳಿಸಿ",
+  },
+  transparency: {
+    totalCalculated: "ಒಟ್ಟು ಲೆಕ್ಕಹಾಕಿದ ಮೊತ್ತ",
+    disputedAmount: "ವಿವಾದಿತ ಭಾಗ",
+    undisputedAmount: "ವಿವಾದರಹಿತ ಭಾಗ",
+    approvedSettlement: "ಅನುಮೋದಿತ ಇತ್ಯರ್ಥ",
+    completedPaid: "ಪೂರ್ಣಗೊಂಡ ಪಾವತಿ",
+    initiatedPending: "ಪ್ರಾರಂಭಿಸಲಾಗಿದೆ (ಬ್ಯಾಂಕ್ ದೃಢೀಕರಣ ಬಾಕಿ)",
+    remainingPayable: "ಬಾಕಿ ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ",
+    raiseDisputeTitle: "ವಿವಾದ ಸಲ್ಲಿಸಿ",
+    disputeComponent: "ವಿವಾದಿತ ಅಂಶ",
+    disputedRupees: "ವಿವಾದಿತ ಮೊತ್ತ (INR)",
+    disputeReason: "ವಿವರಣೆ / ಸಾಕ್ಷ್ಯ ಟಿಪ್ಪಣಿ",
+    evidencePhoto: "ಪೂರಕ ಫೋಟೋ (ಐಚ್ಛಿಕ)",
+    submitDispute: "ವಿವಾದ ಸಲ್ಲಿಸಿ",
+    paymentWarning:
+      "ಪಾವತಿ ಪ್ರಾರಂಭಿಸಲಾಗಿದೆ ಮಾತ್ರ — ಹಣ ರೈತರ ಖಾತೆಗೆ ತಲುಪಿರುವುದು ಇನ್ನೂ ದೃಢೀಕರಣವಾಗಿಲ್ಲ.",
+    recordPayment: "ಪಾವತಿ ಪ್ರಾರಂಭಿಸಿ (ಸಿಮ್ಯುಲೇಟೆಡ್)",
+    reconcileComplete: "ಪೂರ್ಣ ಪಾವತಿ ದೃಢೀಕರಿಸಿ",
+    markFailed: "ವಿಫಲ ಎಂದು ಗುರುತಿಸಿ",
+    formalAdjustmentTitle: "ಅಧಿಕೃತ ಗುಣಮಟ್ಟ ತಿದ್ದುಪಡಿ ದಾಖಲಿಸಿ",
+    formalAdjustmentNotice:
+      "ಮೂಲ ಅಳತೆಗಳು ಇತಿಹಾಸದಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ತಿದ್ದುಪಡಿಯು ಹೊಸ ADJUSTMENT ದಾಖಲೆಯನ್ನು ಸೃಷ್ಟಿಸುತ್ತದೆ ಮತ್ತು ರೈತರ ಮರು-ದೃಢೀಕರಣ ಅಗತ್ಯವಿರುತ್ತದೆ.",
+    publicVerifyTitle: "ಸ್ವತಂತ್ರ ಖರೀದಿ ಪರಿಶೀಲನೆ",
+    publicVerifySubtitle:
+      "ರೈತರಿಗಾಗಿ ಓದು-ಮಾತ್ರ ಪರಿಶೀಲನೆ ಪುಟ. ಫೋನ್ ಸಂಖ್ಯೆ, ಆಧಾರ್ ಅಥವಾ ಬ್ಯಾಂಕ್ ಖಾತೆ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ತೋರಿಸುವುದಿಲ್ಲ.",
+    hashChainIntact: "ದಾಖಲೆ ನಿಖರತೆ ಪರಿಶೀಲಿತವಾಗಿದೆ",
+    hashChainDisclaimer:
+      "ದಾಖಲಿಸಿದ ನಂತರ ಮಾಹಿತಿ ಬದಲಾಗಿಲ್ಲ ಎಂದು ಇದು ತೋರಿಸುತ್ತದೆ (ಯಂತ್ರದ ಭೌತಿಕ ನಿಖರತೆಯನ್ನು ಅಲ್ಲ).",
+    receiptTitle: "ಕೃಷಿ ಖರೀದಿ ರಶೀದಿ",
   },
 } as const satisfies {
   [K in keyof Dictionary]: { [P in keyof Dictionary[K]]: string }

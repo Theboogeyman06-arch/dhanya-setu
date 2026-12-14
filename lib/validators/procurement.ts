@@ -35,7 +35,10 @@ export const RecordWeightSchema = z
     transactionId: z.string().uuid(),
     grossKg: z.coerce.number().positive("Gross weight must be > 0"),
     tareKg: z.coerce.number().min(0, "Tare weight cannot be negative"),
-    acceptedKg: z.coerce.number().positive("Accepted weight must be > 0").optional(),
+    acceptedKg: z.coerce
+      .number()
+      .positive("Accepted weight must be > 0")
+      .optional(),
     deviceId: z.string().uuid().optional().or(z.literal("")),
   })
   .refine((data) => data.grossKg > data.tareKg, {
@@ -57,4 +60,65 @@ export const AcknowledgeTransactionSchema = z.object({
   method: z.enum(["SIMULATED_OTP", "EXPLICIT_CONFIRM", "QR_ACK", "ASSISTED"]),
   acknowledgedByLabel: z.string().trim().min(2),
   notes: z.string().trim().optional(),
+})
+
+export const RaiseDisputeSchema = z.object({
+  component: z.enum([
+    "weight",
+    "moisture",
+    "quality",
+    "deduction",
+    "rate",
+    "payment",
+  ]),
+  disputedAmountRupees: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Enter a valid disputed INR amount"),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Describe the issue clearly (at least 10 characters)"),
+})
+
+export const ResolveDisputeSchema = z.object({
+  disputeId: z.string().uuid(),
+  decision: z.enum([
+    "under_review",
+    "upheld",
+    "rejected",
+    "partially_resolved",
+  ]),
+  approvedAdjustmentRupees: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Enter valid INR amount")
+    .default("0"),
+  resolutionNotes: z.string().trim().min(5, "Resolution notes are required"),
+})
+
+export const RecordPaymentSchema = z.object({
+  transactionId: z.string().uuid(),
+  amountRupees: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Enter valid INR payment amount"),
+  method: z.enum(["cash", "bank_transfer", "upi", "govt_fto"]),
+  referenceNo: z.string().trim().min(3, "Payment reference is required"),
+  notes: z.string().trim().optional(),
+})
+
+export const ReconcilePaymentSchema = z.object({
+  paymentId: z.string().uuid(),
+  status: z.enum(["completed", "failed", "reversed"]),
+  reconciliationNotes: z.string().trim().min(3, "Confirmation note required"),
+})
+
+export const FormalAdjustmentSchema = z.object({
+  transactionId: z.string().uuid(),
+  moistureValue: z.coerce.number().min(0).max(100),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Provide a clear reason for the formal adjustment"),
 })

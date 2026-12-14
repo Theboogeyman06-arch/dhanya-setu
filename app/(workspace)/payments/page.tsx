@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { WalletIcon } from "lucide-react"
 
+import { ReconcilePaymentDialog } from "@/components/payments/reconcile-payment-dialog"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ import { getServerI18n } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 export default async function PaymentsPage() {
-  const [, { t }, supabase] = await Promise.all([
+  const [session, { t }, supabase] = await Promise.all([
     requireRole([
       "operator",
       "centre_manager",
@@ -44,6 +45,18 @@ export default async function PaymentsPage() {
     )
     .order("initiated_at", { ascending: false })
 
+  const rows = payments ?? []
+  const canManage = ["centre_manager", "buyer_admin"].includes(
+    session.profile.role
+  )
+
+  const completedTotal = rows
+    .filter((r) => r.status === "completed")
+    .reduce((sum, r) => sum + Number(r.amount_paise), 0)
+  const initiatedTotal = rows
+    .filter((r) => ["pending", "initiated", "processing"].includes(r.status))
+    .reduce((sum, r) => sum + Number(r.amount_paise), 0)
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -52,17 +65,35 @@ export default async function PaymentsPage() {
           {t.nav.payments}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Payment initiation is strictly separated from payment completion. Full
-          payment initiation &amp; reconciliation actions arrive in Phase 4.
+          Payment initiation is strictly separated from payment completion.
+          Initiated records use amber indicators until reconciled.
         </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardDescription>{t.transparency.completedPaid}</CardDescription>
+            <CardTitle className="text-2xl text-primary tabular-nums">
+              {formatINR(completedTotal)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>{t.transparency.initiatedPending}</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">
+              {formatINR(initiatedTotal)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Payment Ledger</CardTitle>
           <CardDescription>
-            Initiated/pending records are never marked green/completed until
-            reconciled.
+            Simulated prototype payment records clearly labeled.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -79,11 +110,15 @@ export default async function PaymentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(payments ?? []).map((p) => {
+              {rows.map((p) => {
                 const txn = p.procurement_transactions as unknown as {
                   id: string
                   transaction_code: string
                 } | null
+                const canReconcile =
+                  canManage &&
+                  ["pending", "initiated", "processing"].includes(p.status)
+
                 return (
                   <TableRow key={p.id}>
                     <TableCell className="font-mono text-xs">
@@ -111,16 +146,24 @@ export default async function PaymentsPage() {
                       />
                     </TableCell>
                     <TableCell className="text-right">
-                      {txn ? (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          render={<Link href={`/transactions/${txn.id}`} />}
-                          nativeButton={false}
-                        >
-                          {t.common.viewDetails}
-                        </Button>
-                      ) : null}
+                      <div className="flex justify-end gap-2">
+                        {canReconcile ? (
+                          <ReconcilePaymentDialog
+                            paymentId={p.id}
+                            paymentCode={p.payment_code}
+                          />
+                        ) : null}
+                        {txn ? (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            render={<Link href={`/transactions/${txn.id}`} />}
+                            nativeButton={false}
+                          >
+                            {t.common.viewDetails}
+                          </Button>
+                        ) : null}
+                      </div>
                     </TableCell>
                   </TableRow>
                 )

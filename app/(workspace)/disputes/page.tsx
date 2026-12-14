@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ShieldAlertIcon } from "lucide-react"
 
+import { ReviewDisputeDialog } from "@/components/disputes/review-dispute-dialog"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,7 @@ import { getServerI18n } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 export default async function DisputesPage() {
-  const [, { t }, supabase] = await Promise.all([
+  const [session, { t }, supabase] = await Promise.all([
     requireRole([
       "operator",
       "centre_manager",
@@ -32,9 +33,13 @@ export default async function DisputesPage() {
   const { data: disputes } = await supabase
     .from("disputes")
     .select(
-      "id, dispute_code, component, disputed_amount_paise, status, description, created_at, procurement_transactions ( id, transaction_code )"
+      "id, dispute_code, component, disputed_amount_paise, status, description, created_at, procurement_transactions ( id, transaction_code ), dispute_evidence ( id )"
     )
     .order("created_at", { ascending: false })
+
+  const canManage = ["centre_manager", "buyer_admin"].includes(
+    session.profile.role
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -45,8 +50,7 @@ export default async function DisputesPage() {
         </h1>
         <p className="text-sm text-muted-foreground">
           Component-level disputes preserve original measurements and track
-          disputed vs. undisputed portions. Full dispute resolution &amp;
-          evidence upload UI arrives in Phase 4.
+          disputed vs. undisputed portions separately.
         </p>
       </div>
 
@@ -56,11 +60,15 @@ export default async function DisputesPage() {
             id: string
             transaction_code: string
           } | null
+          const evidenceCount =
+            (d.dispute_evidence as unknown as Array<{ id: string }> | null)
+              ?.length ?? 0
+
           return (
             <Card key={d.id}>
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="font-mono text-base">
                       {d.dispute_code}
                     </CardTitle>
@@ -79,21 +87,30 @@ export default async function DisputesPage() {
                 </div>
                 <CardDescription>
                   Transaction {txn?.transaction_code} ·{" "}
-                  {new Date(d.created_at).toLocaleDateString("en-IN")}
+                  {new Date(d.created_at).toLocaleDateString("en-IN")} ·{" "}
+                  {evidenceCount} evidence record(s)
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <p className="text-muted-foreground">{d.description}</p>
-                {txn ? (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    render={<Link href={`/transactions/${txn.id}`} />}
-                    nativeButton={false}
-                  >
-                    {t.common.viewDetails}
-                  </Button>
-                ) : null}
+                <div className="flex items-center gap-2">
+                  {canManage ? (
+                    <ReviewDisputeDialog
+                      disputeId={d.id}
+                      disputeCode={d.dispute_code}
+                    />
+                  ) : null}
+                  {txn ? (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      render={<Link href={`/transactions/${txn.id}`} />}
+                      nativeButton={false}
+                    >
+                      {t.common.viewDetails}
+                    </Button>
+                  ) : null}
+                </div>
               </CardContent>
             </Card>
           )

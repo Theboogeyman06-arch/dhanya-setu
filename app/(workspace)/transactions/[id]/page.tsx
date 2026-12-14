@@ -1,10 +1,16 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeftIcon, QrCodeIcon, ShieldCheckIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  PrinterIcon,
+  QrCodeIcon,
+  ShieldCheckIcon,
+} from "lucide-react"
 
 import type { ProvenanceType } from "@/components/shared/provenance-badge"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { TransactionWorkflow } from "@/components/transactions/transaction-workflow"
+import { TransparencyPanels } from "@/components/transactions/transparency-panels"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -18,7 +24,10 @@ import {
 import { requireAuth } from "@/lib/auth/session"
 import { verifyTransactionHashChain } from "@/lib/engine/hash-chain"
 import { formatINR } from "@/lib/engine/money"
-import type { QualityParameterDefinition } from "@/lib/engine/policy-calculator"
+import {
+  calculateSettlementSummary,
+  type QualityParameterDefinition,
+} from "@/lib/engine/policy-calculator"
 import { getServerI18n } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
@@ -56,7 +65,9 @@ export default async function TransactionDetailPage({
       quality_assessments ( * ),
       transaction_deductions ( * ),
       farmer_acknowledgements ( * ),
-      transaction_events ( * )
+      transaction_events ( * ),
+      disputes ( *, dispute_evidence ( id ), dispute_resolutions ( approved_adjustment_paise ) ),
+      payments ( * )
     `
     )
     .eq("id", id)
@@ -187,7 +198,51 @@ export default async function TransactionDetailPage({
     }))
   )
 
+  const disputesRaw =
+    (txn.disputes as unknown as Array<{
+      id: string
+      dispute_code: string
+      component: string
+      disputed_amount_paise: number
+      status: string
+      description: string
+      created_at: string
+      dispute_evidence: Array<{ id: string }> | null
+      dispute_resolutions: Array<{ approved_adjustment_paise: number }> | null
+    }>) ?? []
+
+  const paymentsRaw =
+    (txn.payments as unknown as Array<{
+      id: string
+      payment_code: string
+      amount_paise: number
+      method: string
+      reference_no: string | null
+      status: string
+      is_simulated: boolean
+      initiated_at: string
+      reconciled_at: string | null
+      reconciliation_notes: string | null
+    }>) ?? []
+
+  const settlement = calculateSettlementSummary({
+    netPayablePaise: Number(txn.net_payable_paise),
+    disputes: disputesRaw.map((d) => ({
+      status: d.status,
+      disputedAmountPaise: Number(d.disputed_amount_paise),
+      approvedAdjustmentPaise:
+        d.dispute_resolutions?.[0]?.approved_adjustment_paise ?? 0,
+    })),
+    payments: paymentsRaw.map((p) => ({
+      status: p.status,
+      amountPaise: Number(p.amount_paise),
+    })),
+  })
+
   const canOperate = ["operator", "centre_manager", "buyer_admin"].includes(
+    session.profile.role
+  )
+  const canManage = ["centre_manager", "buyer_admin"].includes(
     session.profile.role
   )
 
@@ -215,6 +270,15 @@ export default async function TransactionDetailPage({
         </Button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href={`/transactions/${txn.id}/receipt`} />}
+            nativeButton={false}
+          >
+            <PrinterIcon data-icon="inline-start" />
+            {t.transactions.receiptLink}
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -346,6 +410,44 @@ export default async function TransactionDetailPage({
           finalizeButton: t.transactions.finalizeButton,
           reackWarning: t.transactions.reackWarning,
           provenanceLabels: t.provenance,
+        }}
+      />
+
+      <TransparencyPanels
+        transactionId={txn.id}
+        settlement={settlement}
+        canOperate={canOperate}
+        canManage={canManage}
+        disputes={disputesRaw.map((d) => ({
+          id: d.id,
+          dispute_code: d.dispute_code,
+          component: d.component,
+          disputed_amount_paise: Number(d.disputed_amount_paise),
+          status: d.status,
+          description: d.description,
+          created_at: d.created_at,
+          evidenceCount: d.dispute_evidence?.length ?? 0,
+        }))}
+        payments={paymentsRaw}
+        statusLabels={t.statuses}
+        labels={{
+          totalCalculated: t.transparency.totalCalculated,
+          disputedAmount: t.transparency.disputedAmount,
+          undisputedAmount: t.transparency.undisputedAmount,
+          approvedSettlement: t.transparency.approvedSettlement,
+          completedPaid: t.transparency.completedPaid,
+          initiatedPending: t.transparency.initiatedPending,
+          remainingPayable: t.transparency.remainingPayable,
+          raiseDisputeTitle: t.transparency.raiseDisputeTitle,
+          disputeComponent: t.transparency.disputeComponent,
+          disputedRupees: t.transparency.disputedRupees,
+          disputeReason: t.transparency.disputeReason,
+          evidencePhoto: t.transparency.evidencePhoto,
+          submitDispute: t.transparency.submitDispute,
+          paymentWarning: t.transparency.paymentWarning,
+          recordPayment: t.transparency.recordPayment,
+          formalAdjustmentTitle: t.transparency.formalAdjustmentTitle,
+          formalAdjustmentNotice: t.transparency.formalAdjustmentNotice,
         }}
       />
 
