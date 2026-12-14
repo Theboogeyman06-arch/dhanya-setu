@@ -18,6 +18,8 @@ export const enDictionary = {
     admin: "Admin",
     audit: "Audit Log",
     verification: "Verification",
+    buyers: "Buyers",
+    settings: "Settings",
     signIn: "Sign In",
     signOut: "Sign Out",
   },
@@ -238,6 +240,44 @@ export const enDictionary = {
     hashChainDisclaimer:
       "Proves recorded data has not been altered after entry (does not verify physical scale accuracy).",
     receiptTitle: "Agricultural Procurement Receipt",
+  },
+  dashboard: {
+    totalTransactions: "Total Transactions",
+    totalProduce: "Total Produce Procured",
+    totalValue: "Total Procurement Value",
+    pendingAck: "Pending Acknowledgements",
+    activeDisputes: "Active Disputes",
+    pendingPayments: "Initiated / Pending Payments",
+    completedPayments: "Completed Payments",
+    cropBreakdown: "Procurement by Crop",
+    allCrops: "All Crops",
+    allStatuses: "All Statuses",
+    filterButton: "Filter",
+  },
+  demoScenarios: {
+    sectionTitle: "Live Hackathon Demo Scenarios",
+    sectionSubtitle:
+      "Inspect realistic end-to-end procurement records directly via the mobile Farmer QR Verification view, or sign in as an operator/manager.",
+    scenarioATitle: "Scenario A · Normal Procurement (Maize)",
+    scenarioADesc:
+      "50 qtl Yellow Hybrid Maize sold to private mill with dry-grain bonus and completed UPI settlement (₹1,12,500).",
+    scenarioBTitle: "Scenario B · Disputed Moisture (Paddy)",
+    scenarioBDesc:
+      "100 qtl Paddy (₹2,30,000 gross − ₹11,500 deductions = ₹2,18,500). Farmer disputes ₹8,000 moisture; ₹2,10,500 undisputed.",
+    scenarioCTitle: "Scenario C · Payment Initiated / Pending",
+    scenarioCDesc:
+      "40 qtl Paddy finalized (₹90,600). Govt FTO payment is initiated/pending — clearly distinguished from completed receipt.",
+    openFarmerView: "Open Farmer QR View",
+  },
+  admin: {
+    buyersTitle: "Registered Buyers & Onboarding",
+    verificationTitle: "5-Dimension Buyer Verification Matrix",
+    verificationSubtitle:
+      "Update each accountability dimension independently instead of issuing a single generic Verified badge.",
+    auditTitle: "System-Wide Audit & Hash-Chain Integrity",
+    auditSubtitle:
+      "Read-only verification across all transactions, append-only events, and formal adjustments.",
+    settingsTitle: "Account & Language Settings",
   },
 } as const
 

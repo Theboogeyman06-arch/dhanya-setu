@@ -20,6 +20,8 @@ export const knDictionary = {
     admin: "ಆಡಳಿತ",
     audit: "ಲೆಕ್ಕಪರಿಶೋಧನೆ",
     verification: "ಪರಿಶೀಲನೆ",
+    buyers: "ಖರೀದಿದಾರರು",
+    settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     signIn: "ಲಾಗಿನ್",
     signOut: "ಲಾಗ್ ಔಟ್",
   },
@@ -240,6 +242,44 @@ export const knDictionary = {
     hashChainDisclaimer:
       "ದಾಖಲಿಸಿದ ನಂತರ ಮಾಹಿತಿ ಬದಲಾಗಿಲ್ಲ ಎಂದು ಇದು ತೋರಿಸುತ್ತದೆ (ಯಂತ್ರದ ಭೌತಿಕ ನಿಖರತೆಯನ್ನು ಅಲ್ಲ).",
     receiptTitle: "ಕೃಷಿ ಖರೀದಿ ರಶೀದಿ",
+  },
+  dashboard: {
+    totalTransactions: "ಒಟ್ಟು ವಹಿವಾಟುಗಳು",
+    totalProduce: "ಒಟ್ಟು ಖರೀದಿಸಿದ ಬೆಳೆ",
+    totalValue: "ಒಟ್ಟು ಖರೀದಿ ಮೌಲ್ಯ",
+    pendingAck: "ರೈತರ ದೃಢೀಕರಣ ಬಾಕಿ",
+    activeDisputes: "ಸಕ್ರಿಯ ವಿವಾದಗಳು",
+    pendingPayments: "ಪ್ರಾರಂಭಿಸಿದ / ಬಾಕಿ ಪಾವತಿ",
+    completedPayments: "ಪೂರ್ಣಗೊಂಡ ಪಾವತಿಗಳು",
+    cropBreakdown: "ಬೆಳೆವಾರು ಖರೀದಿ ವಿವರ",
+    allCrops: "ಎಲ್ಲಾ ಬೆಳೆಗಳು",
+    allStatuses: "ಎಲ್ಲಾ ಸ್ಥಿತಿಗಳು",
+    filterButton: "ಫಿಲ್ಟರ್",
+  },
+  demoScenarios: {
+    sectionTitle: "ನೇರ ಪ್ರಾಯೋಗಿಕ ಡೆಮೊ ಸನ್ನಿವೇಶಗಳು",
+    sectionSubtitle:
+      "ಮೊಬೈಲ್ ರೈತ QR ಪರಿಶೀಲನೆ ಪುಟದಲ್ಲಿ ನೇರವಾಗಿ ವಹಿವಾಟುಗಳನ್ನು ನೋಡಿ ಅಥವಾ ನಿರ್ವಾಹಕರಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+    scenarioATitle: "ಸನ್ನಿವೇಶ A · ಸಾಮಾನ್ಯ ಖರೀದಿ (ಮೆಕ್ಕೆಜೋಳ)",
+    scenarioADesc:
+      "ಖಾಸಗಿ ಮಿಲ್‌ಗೆ 50 ಕ್ವಿಂಟಲ್ ಮೆಕ್ಕೆಜೋಳ ಮಾರಾಟ, ಗುಣಮಟ್ಟ ಬೋನಸ್ ಮತ್ತು ಪೂರ್ಣಗೊಂಡ UPI ಪಾವತಿ (₹1,12,500).",
+    scenarioBTitle: "ಸನ್ನಿವೇಶ B · ತೇವಾಂಶ ವಿವಾದ (ಭತ್ತ)",
+    scenarioBDesc:
+      "100 ಕ್ವಿಂಟಲ್ ಭತ್ತ (₹2,18,500 ನಿವ್ವಳ). ₹8,000 ತೇವಾಂಶ ವಿವಾದಿತ; ₹2,10,500 ವಿವಾದರಹಿತ ಭಾಗ.",
+    scenarioCTitle: "ಸನ್ನಿವೇಶ C · ಪಾವತಿ ಪ್ರಾರಂಭ / ಬಾಕಿ",
+    scenarioCDesc:
+      "40 ಕ್ವಿಂಟಲ್ ಭತ್ತ ಅಂತಿಮಗೊಂಡಿದೆ (₹90,600). FTO ಪಾವತಿ ಪ್ರಾರಂಭವಾಗಿದೆ ಆದರೆ ಇನ್ನೂ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ.",
+    openFarmerView: "ರೈತ QR ನೋಟ ತೆರೆಯಿರಿ",
+  },
+  admin: {
+    buyersTitle: "ನೋಂದಾಯಿತ ಖರೀದಿದಾರರು",
+    verificationTitle: "5-ಆಯಾಮದ ಖರೀದಿದಾರ ಪರಿಶೀಲನೆ",
+    verificationSubtitle:
+      "ಒಂದೇ ಸಾಮಾನ್ಯ ಬ್ಯಾಡ್ಜ್ ಬದಲಿಗೆ ಪ್ರತಿ ಹೊಣೆಗಾರಿಕೆ ಆಯಾಮವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ನವೀಕರಿಸಿ.",
+    auditTitle: "ಸಂಪೂರ್ಣ ಲೆಕ್ಕಪರಿಶೋಧನೆ ಮತ್ತು ಹ್ಯಾಶ್-ಚೈನ್ ನಿಖರತೆ",
+    auditSubtitle:
+      "ಎಲ್ಲಾ ವಹಿವಾಟುಗಳು, ಬದಲಿಸಲಾಗದ ಘಟನೆಗಳು ಮತ್ತು ತಿದ್ದುಪಡಿಗಳ ಓದು-ಮಾತ್ರ ಪರಿಶೀಲನೆ.",
+    settingsTitle: "ಖಾತೆ ಮತ್ತು ಭಾಷಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   },
 } as const satisfies {
   [K in keyof Dictionary]: { [P in keyof Dictionary[K]]: string }

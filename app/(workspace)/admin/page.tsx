@@ -1,5 +1,9 @@
 import Link from "next/link"
-import { ShieldCheckIcon } from "lucide-react"
+import {
+  Building2Icon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+} from "lucide-react"
 
 import { VerificationDimensionsGrid } from "@/components/shared/verification-dimensions"
 import { Badge } from "@/components/ui/badge"
@@ -22,10 +26,14 @@ export default async function AdminOverviewPage() {
     createClient(),
   ])
 
-  const { data: orgs } = await supabase
-    .from("organizations")
-    .select("*")
-    .order("org_code")
+  const [{ data: orgs }, { count: txnCount }, { count: disputeCount }] =
+    await Promise.all([
+      supabase.from("organizations").select("*").order("org_code"),
+      supabase
+        .from("procurement_transactions")
+        .select("*", { count: "exact", head: true }),
+      supabase.from("disputes").select("*", { count: "exact", head: true }),
+    ])
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,20 +44,68 @@ export default async function AdminOverviewPage() {
             {t.nav.admin} &amp; {t.nav.audit}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Oversight across registered buyers and 5-dimension verification
-            statuses. Full admin controls &amp; system audit views arrive in
-            Phase 5.
+            Oversight across registered buyers, 5-dimension verification, and
+            append-only audit logs. Platform admins cannot silently overwrite
+            buyer transaction records.
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          render={<Link href="/transactions" />}
-          nativeButton={false}
-        >
-          Inspect Transactions
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/admin/buyers" />}
+            nativeButton={false}
+          >
+            <Building2Icon data-icon="inline-start" />
+            {t.nav.buyers}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/admin/verification" />}
+            nativeButton={false}
+          >
+            <ShieldCheckIcon data-icon="inline-start" />
+            {t.nav.verification}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/admin/audit" />}
+            nativeButton={false}
+          >
+            <ShieldAlertIcon data-icon="inline-start" />
+            {t.nav.audit}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardDescription>Registered Buyers</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">
+              {orgs?.length ?? 0}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Total Platform Transactions</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">
+              {txnCount ?? 0}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Total Disputes Logged</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">
+              {disputeCount ?? 0}
+            </CardTitle>
+          </CardHeader>
+        </Card>
       </div>
 
       <div className="grid gap-4">

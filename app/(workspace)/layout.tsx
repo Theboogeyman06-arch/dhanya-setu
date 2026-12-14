@@ -32,6 +32,8 @@ export default async function WorkspaceLayout({
         policies: t.nav.policies,
         admin: t.nav.admin,
         audit: t.nav.audit,
+        verification: t.nav.verification,
+        settings: t.nav.settings,
       }}
     >
       {children}

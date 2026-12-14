@@ -10,6 +10,7 @@ import {
   MenuIcon,
   PlusCircleIcon,
   ScaleIcon,
+  SettingsIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   UsersIcon,
@@ -53,8 +54,10 @@ function NavLinks({
         const Icon = item.icon
         const active =
           pathname === item.href ||
+          (item.href === "/admin" && pathname.startsWith("/admin/buyers")) ||
           (item.href !== "/dashboard" &&
             item.href !== "/transactions" &&
+            item.href !== "/admin" &&
             pathname.startsWith(`${item.href}/`)) ||
           (item.href === "/transactions" &&
             pathname.startsWith("/transactions/") &&
@@ -111,6 +114,8 @@ export function WorkspaceShell({
     policies: string
     admin: string
     audit: string
+    verification: string
+    settings: string
   }
 }) {
   const pathname = usePathname()
@@ -176,6 +181,31 @@ export function WorkspaceShell({
       label: navLabels.admin,
       icon: ShieldCheckIcon,
       roles: ["platform_admin", "auditor"],
+    },
+    {
+      href: "/admin/verification",
+      label: navLabels.verification,
+      icon: ShieldCheckIcon,
+      roles: ["platform_admin"],
+    },
+    {
+      href: "/admin/audit",
+      label: navLabels.audit,
+      icon: ShieldAlertIcon,
+      roles: ["platform_admin", "auditor"],
+    },
+    {
+      href: "/settings",
+      label: navLabels.settings,
+      icon: SettingsIcon,
+      roles: [
+        "operator",
+        "centre_manager",
+        "buyer_admin",
+        "auditor",
+        "platform_admin",
+        "farmer",
+      ],
     },
   ]
 
